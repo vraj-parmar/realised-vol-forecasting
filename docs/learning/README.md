@@ -19,3 +19,4 @@ Data notes:
 - [D2. Trading days, holidays and early closes](data-2-trading-days.md)
 - [D3. Missing data and the usable-day rule](data-3-coverage.md)
 - [D4. Sampling grids and previous-tick prices](data-4-sampling-grids.md)
+- [D5. What the tick data tell us (bid against mid)](data-5-ticks-bid-mid.md)

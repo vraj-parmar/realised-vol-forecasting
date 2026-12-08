@@ -143,7 +143,7 @@ analysis.
   1.6–2.4 index points from 2020, adding bid-bounce noise. Stage 1.6 measures it.
 - `config.MAIN_SYMBOL` holds the choice.
 
-## D010 — Duplicate bars (2026-12-08, proposed; awaiting the owner's confirmation)
+## D010 — Duplicate bars (2026-12-08, confirmed by the owner)
 
 - **Exact duplicates** (same New York minute, same open, high, low and close):
   kept once. Removes fault F1, the replayed October hour (415 rows `spxusd`,

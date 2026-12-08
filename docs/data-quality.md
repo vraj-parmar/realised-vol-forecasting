@@ -254,7 +254,7 @@ Run with `uv run python -m realised_vol.build_grids`. Code:
 non-existent or ambiguous times. Exact duplicates kept once: 415 and 420 rows
 (fault F1). Conflicting duplicates dropped: 20 rows over 10 minutes (`spxusd`)
 and 1,138 rows over 540 minutes (`nsxusd`), all in 2026 (fault F3, decision
-D010, proposed). Coverage and usable-day counts were recomputed with this
+D010). Coverage and usable-day counts were recomputed with this
 loader and are unchanged.
 
 **Grids.** Previous-tick prices at 1, 5 and 10 minutes from 09:30 to the close
@@ -274,12 +274,51 @@ The oldest carried price on a usable day is 15 minutes, the limit set by rule
 R3. The 1- and 10-minute grids give similar shares. Per-day counts:
 `processed/realised-vol-forecasting/grids/carried_forward.csv`.
 
+## Stage 1.6: tick samples (2026-12-08)
+
+Run with `uv run python -m realised_vol.tick_check`. Code:
+`src/realised_vol/tick_check.py`. Background:
+`docs/learning/data-5-ticks-bid-mid.md`. Six tick months per index (2012-03,
+2015-07, 2018-10, 2020-03, 2022-01, 2023-10); none in the holdout. The tick
+files use the same file clock as the minute files.
+
+**How the bars were made.** Minute bars rebuilt from the ticks match the minute
+files exactly (open, high, low and close, 100% of bars, all 12 months) when they
+are built from **bid** prices and labelled by the **minute they start**. Every
+other combination matches at most 6% of bars. The earlier project's finding
+that the bars are bid-only is **confirmed**, and the start-of-minute label
+assumed by the grids (stage 1.5) is **confirmed**.
+
+**Bid against mid.** On usable days, realised variance (sum of squared log
+returns) from bid-tick grids divided by the same from mid-tick grids:
+
+| | Days | 5th pct | Median | 95th pct | Max |
+|---|---|---|---|---|---|
+| `nsxusd`, 1 min | 125 | 0.997 | 1.001 | 1.012 | 1.039 |
+| `nsxusd`, 5 min | 125 | 0.995 | 1.000 | 1.009 | 1.036 |
+| `nsxusd`, 10 min | 125 | 0.993 | 1.000 | 1.008 | 1.020 |
+| `spxusd`, 1 min | 121 | 0.999 | 1.000 | 1.004 | 1.019 |
+| `spxusd`, 5 min | 121 | 0.998 | 1.000 | 1.003 | 1.007 |
+| `spxusd`, 10 min | 121 | 0.998 | 1.000 | 1.003 | 1.031 |
+
+Quoting on the bid alone adds almost no noise: the spread is nearly constant,
+so bid and mid move together. This holds after 2020 too, when the `nsxusd`
+cash-session spread widened from 0.25–0.3 to about 1.4 points; the concern
+noted in decision D009 is resolved. Median cash-session spreads: `spxusd` 0.25
+to 2018, about 0.50 from 2020; `nsxusd` 0.25–0.30 to 2018, about 1.41–1.42 from
+2020. The all-hours medians in stage 1.1 (1.56–2.44 for `nsxusd` from 2020) are
+higher because spreads are wider outside the cash session.
+
+**Not covered here:** microstructure noise common to bid and mid (stale or
+bouncing quotes). That is measured with the signature plot on development data
+in stage 2.
+
 ## Stages
 
 1. Inventory and integrity: done (2026-12-08).
 2. Clock (file time zone): done (2026-12-08).
 3. US trading calendar: done (2026-12-08).
 4. Coverage and the usable-day rule: done (2026-12-08).
-5. Sampling grids: done (2026-12-08); duplicate rule D010 awaiting confirmation.
-6. Noise check against tick data: not started.
+5. Sampling grids: done (2026-12-08).
+6. Noise check against tick data: done (2026-12-08).
 7. Daily outputs: not started.

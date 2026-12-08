@@ -12,7 +12,7 @@ are applied in one place:
 - **conflicting duplicates** (same time, different prices; fault F3, holdout
   only) are **all dropped**: there is no way to know which version is right,
   so that minute is treated as missing and previous-tick sampling fills it
-  from the bar before. Decision D010.
+  from the bar before. Decision D010 (confirmed by the owner).
 
 The bar label stays as in the file: the minute the bar starts, in naive New
 York time (column ``ny``).
