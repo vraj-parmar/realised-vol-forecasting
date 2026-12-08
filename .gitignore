@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Data: never committed (raw and processed data live under CVP_DATA_DIR)
+data/
+*.zip
+*.csv
+*.txt
+*.parquet
+*.feather
+*.h5
+*.pkl
+
+# Secrets and environment
+.env
+.env.*
+
+# Notebooks and editors
+.ipynb_checkpoints/
+.DS_Store
+.vscode/
+.idea/

@@ -1,0 +1,75 @@
+# Decision log
+
+Each entry records what was decided, why, and when. Decisions are not edited
+afterwards; a change becomes a new entry that refers to the old one.
+
+## D001 — Project scope (2026-12-08)
+
+- **Question.** Do models built on intraday realised variance (the HAR family)
+  forecast daily index volatility better than GARCH models built on daily returns?
+  And does a better forecast keep a volatility-targeted position closer to its
+  risk target?
+- **Instruments.** `spxusd` (S&P 500 CFD) and `nsxusd` (Nasdaq-100 CFD) from
+  HistData. Which one is the main series is decided in stage 1, from the coverage
+  numbers.
+- **Forecast horizons.** 1, 5 and 22 trading days.
+- **Out of scope.** Trading the forecasts. The volatility-targeting step uses a
+  simple multi-day trend benchmark and is **research only, not a strategy to
+  trade**. It exists only to measure the economic value of the forecasts.
+
+## D002 — Fixed data splits (2026-12-08)
+
+Fixed before any data were analysed. The same dates as the earlier
+`index-open-research` project, whose holdout has never been used for return
+analysis.
+
+| Split | New York trading dates | Use |
+|---|---|---|
+| Development | 2010-11-01 to 2019-12-31 | Building and debugging, choice of sampling interval, model checks |
+| Validation | 2020-01-01 to 2023-12-31 | The single pre-registered model comparison. Includes the Covid crash (March 2020) and the 2022 bear market. |
+| Holdout | 2024-01-01 to 2026-11-30 | One final run after everything is frozen. Before that, it may be checked for data faults only. |
+
+- Walk-forward testing runs inside these splits. A fitting window may reach back
+  into earlier splits; that is not look-ahead.
+- The development split starts at the first usable day in the data. The nominal
+  start, 2010-11-01, will be confirmed by the file inventory in stage 1.
+- The dates are coded in `src/realised_vol/config.py`.
+
+## D003 — Research rules (2026-12-08)
+
+1. Adapt only on development and validation data. Use the holdout once, after
+   the method is frozen.
+2. Write the models, horizons, losses and success criteria in
+   `docs/pre-registration.md` before looking at any forecast results. Never change
+   them after seeing results; a new idea becomes a new, numbered and logged
+   variant.
+3. Record every variant in `docs/experiment-log.md` and report the total number
+   of trials.
+4. No look-ahead: a forecast for day t+1 uses only information available at the
+   16:00 New York close of day t.
+5. Charge transaction costs in the volatility-targeting step.
+6. A negative result is reported plainly. Nothing is tuned until it wins.
+7. After each experiment, record whether to continue, adapt or abandon.
+
+## D004 — Data handling (2026-12-08)
+
+- A fresh pipeline built from the raw HistData files. No code or processed data
+  from earlier projects is reused; their findings are treated as claims to
+  re-check.
+- Raw files are verified against the SHA-256 manifest before use and are never
+  modified.
+- The data root is set by `CVP_DATA_DIR` (default: the workspace `data/`
+  folder). Processed output goes only to
+  `data/processed/realised-vol-forecasting/` and is reproducible from raw with
+  one command.
+- No data are committed. Test fixtures are synthetic.
+- Bad data are flagged and documented in `docs/data-quality.md`, never dropped
+  silently. Missing prices are never interpolated; the only filling is
+  previous-tick sampling, which is documented.
+
+## D005 — Tooling (2026-12-08)
+
+- Python 3.12 managed by uv, with the project's own `.venv`.
+- Dependencies: numpy, pandas, pyarrow, scipy, statsmodels, arch 9.0.0 and
+  matplotlib. Each was checked to install from a pre-built x86_64 macOS wheel.
+- pytest for tests; ruff for linting and formatting (line length 88).

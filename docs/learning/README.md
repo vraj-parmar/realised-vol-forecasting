@@ -1,0 +1,14 @@
+# Learning notes
+
+Study notes for each topic, in the order the project needs them. Each note has a
+plain-English explanation, the maths, a small worked example, links to the
+code, and interview questions.
+
+1. Basics: returns, volatility and the stylised facts
+2. Realised measures
+3. Conditional volatility models (ARCH and GARCH)
+4. HAR
+5. Forecast evaluation
+6. Using volatility forecasts
+7. The wider volatility field
+8. Reading list
