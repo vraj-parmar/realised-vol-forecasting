@@ -1,16 +1,11 @@
 """Tests for the file-clock conversion. Expected values were worked out by hand
 from the rule in docs/learning/data-1-time-zones.md and checked with zoneinfo.
-
-Until clock.py is written, these are marked as expected failures
-(NotImplementedError only); any other error still fails.
 """
 
 import pandas as pd
 import pytest
 
 from realised_vol import clock
-
-pytestmark = pytest.mark.xfail(raises=NotImplementedError, strict=False)
 
 
 def _ts(*values):
@@ -103,3 +98,9 @@ def test_reopen_is_1800_new_york_in_both_regimes():
     files = _ts("2015-03-08 18:00", "2021-03-14 17:00", "2021-07-11 18:00")
     ny = clock.utc_to_new_york(clock.file_to_utc(files))
     assert all(t.strftime("%H:%M") == "18:00" for t in ny)
+
+
+def test_missing_input_stays_missing():
+    got = clock.file_to_utc(pd.Series(pd.to_datetime([None, "2021-07-15 10:00"])))
+    assert pd.isna(got.iloc[0])
+    assert got.iloc[1] == pd.Timestamp("2021-07-15 14:00", tz="UTC")

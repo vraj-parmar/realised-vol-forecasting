@@ -73,3 +73,17 @@ analysis.
 - Dependencies: numpy, pandas, pyarrow, scipy, statsmodels, arch 9.0.0 and
   matplotlib. Each was checked to install from a pre-built x86_64 macOS wheel.
 - pytest for tests; ruff for linting and formatting (line length 88).
+
+## D006 — File clock (2026-12-08)
+
+- **Decision.** Files dated before 2019-01-01 use New York local time. Files from
+  2019-01-01 use UTC−5 while Europe is on winter time and UTC−4 while Europe is
+  on summer time. Coded in `src/realised_vol/clock.py`.
+- **Evidence.** The 18:00 New York reopen and the 08:30 jobs-report release both
+  land at the right New York time under this rule, including in the mismatch
+  weeks where the candidate rules disagree (`docs/data-quality.md`, stage 1.2).
+  HistData's documented fixed UTC−5 is rejected.
+- **Switch date.** Any date from 2018-11-05 to 2019-03-09 gives identical
+  results; 2019-01-01 matches the file boundary.
+- **Non-existent and ambiguous times** become NaT. None occur in the data.
+- **Fault F1** (repeated Sunday hour): the second, identical copy is dropped.

@@ -224,11 +224,54 @@ October. Under this clock that is Saturday evening, around 20:00 file time,
 when the market is closed. So non-existent and ambiguous times should never
 appear in real trading data, and the code should flag them if they do.
 
-**An open question for later:** fault F1 in `docs/data-quality.md` is a repeated
-19:00 hour on the last Sunday of October, the European change date, but on
-Sunday evening, not Saturday. It is probably a side effect of the data
-provider's clock change, but it does not fit the rule exactly. Explaining it is
-part of stage 1.2.
+**The repeated hour (fault F1), explained.** The data show a repeated 19:00
+hour on the last Sunday of October: the European change date, but on Sunday
+evening rather than at the Saturday-evening change instant. Looking closely,
+the session opens at 17:00 file time (18:00 New York, as the rule says), runs
+without a break to 19:59, then the same hour is written out again, bar for bar
+identical, before carrying on from 20:00. A real clock change would bring new
+prices and leave a gap or overlap in time; an exact replay does neither. So it
+is a copying fault in the file, not a different clock, and dropping the second
+copy fixes it.
+
+---
+
+## D1.8b How `clock.py` works
+
+The code is in `src/realised_vol/clock.py`. Four steps:
+
+1. **`eu_summer_time`** answers "is Europe on summer time at this instant?".
+   London's clock reads the same as UTC in winter and one hour ahead in summer.
+   So I convert each UTC instant to London time, remove the zone labels from
+   both, and check whether the difference is one hour.
+2. **`_new_york_rule_to_utc`** handles files to 2018. pandas' `tz_localize`
+   attaches the New York zone; `ambiguous="NaT"` and `nonexistent="NaT"` turn
+   the repeated and skipped times into NaT instead of guessing. `tz_convert`
+   then moves the instants to UTC.
+3. **`_european_rule_to_utc`** handles files from 2019, using the "try both"
+   method from D1.8. For a file time *f*:
+   - summer candidate: UTC = *f* + 4 h, valid if Europe **is** on summer time
+     then;
+   - winter candidate: UTC = *f* + 5 h, valid if Europe is **not**.
+
+   Exactly one valid candidate: use it. Two (the repeated hour) or none (the
+   skipped hour): NaT. Everything is done on whole columns at once, which is
+   fast enough for millions of rows.
+4. **`file_to_utc`** sends each row to the right rule by its date (before or
+   from 1 January 2019) and puts the results back in the original order.
+   **`utc_to_new_york`** is one `tz_convert` call.
+
+Worked through by hand, for 2021-10-30 20:30 (the Saturday evening Europe puts
+its clocks back):
+
+- summer candidate: 20:30 + 4 h = 00:30 UTC on 31 October. Europe changes at
+  01:00 UTC, so it is still summer time: **valid**;
+- winter candidate: 20:30 + 5 h = 01:30 UTC. That is after the change, so
+  Europe is on winter time: **also valid**;
+- two valid answers, so the time is ambiguous: NaT.
+
+The tests in `tests/test_clock.py` cover every row of the D1.7 table, both
+clock changes under each rule, and the 18:00 reopen.
 
 ---
 

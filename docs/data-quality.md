@@ -48,7 +48,7 @@ are file-clock times; the file time zone has not been established yet.
 
 | ID | Fault | Where | Split | Handling |
 |---|---|---|---|---|
-| F1 | A repeated hour: the 19:00–19:59 file-clock hour appears twice, the second copy identical to the first, with the timestamps stepping back once | Last Sunday of October, 2019–2025, both symbols (56–60 repeated minutes each year) | Development (2019), validation, holdout | Flagged. To be explained by the clock stage (1.2), since the last Sunday of October is the European clock change. Exact copies carry no new information; they will be kept once, and the fact recorded. |
+| F1 | A repeated hour: the 19:00–19:59 file-clock hour appears twice, the second copy identical to the first, with the timestamps stepping back once | Last Sunday of October, 2019–2025, both symbols (56–60 repeated minutes each year) | Development (2019), validation, holdout | Explained in stage 1.2: a write-out artefact, not a clock shift. The second copy is bar-for-bar identical and the timeline around it has no gap. The second copy is dropped (exact duplicates only); 19:00 file time is 20:00 New York, outside the cash session. |
 | F2 | The same repeated-hour pattern in tick data | 2023-10 tick file: 1,244 (`spxusd`) and 10,186 (`nsxusd`) exact duplicate ticks, one step back in time | Validation | As F1. |
 | F3 | Conflicting duplicates: the same minute appears twice with different prices, interleaved out of time order | `nsxusd`, 2026-06 to 2026-11 (12–248 extra conflicting rows a month; some minutes have three versions); `spxusd`, 2026-07 and 2026-10 (10 extra rows in all) | Holdout only | Flagged. To be examined later for faults only, without computing returns, before the holdout run. |
 | F4 | Sessions with unusual first bars: files for 2012 and 2013 open at 06:00 on 3 and 2 January | Both symbols | Development | To be checked against the trading calendar (stage 1.3). |
@@ -116,18 +116,56 @@ on summer time, or the mismatch weeks when only the US is on summer time).
 rule from 2019 are **confirmed**. "2010–2011 irregular" is **not confirmed** for
 the reopen; their other features are checked in later stages.
 
-**Still open.** Fault F1 (a repeated 19:00 hour on the last Sunday of October,
-2019–2025) sits on the European change date but on Sunday evening, not at the
-Saturday-evening change instant. To be explained before the conversion is
-signed off.
+**Fault F1 explained.** On the Sunday after the European clock change, the
+session opens at 17:00 file time (18:00 New York, as the rule predicts) and runs
+without a gap to 19:59. The file then repeats 19:00–19:59, bar for bar
+identical, and carries on from 20:00. Checked for both indices in 2019, 2021
+and 2025. A real clock shift would bring new prices and leave a gap or overlap
+in the timeline; an identical replay of an hour does neither. So F1 is an
+artefact of how the hour was written out, the rule is unaffected, and the fix
+is to drop the second, identical copy. The repeated hour is 20:00–20:59 New
+York time, outside the cash session.
 
-**Status.** Conversion code (`src/realised_vol/clock.py`) to be written by the
-owner; tests are in `tests/test_clock.py`.
+**Conversion on the real data.** `src/realised_vol/clock.py` converted every
+row of all 54 minute files. **No row** falls on a non-existent or ambiguous time.
+
+**Weekend reopens after conversion.** 93–98% fall between 18:00 and 18:10 New
+York time in every regime. The 25 that look one hour out (17:0x or 19:0x) all
+sit after a weekend break of unusual length, so they are late or early
+openings, not clock errors:
+
+- 23 late openings at 19:00: 20 from February to July 2023 (one of them the
+  session after the 4 July holiday), matching the earlier project's report of
+  missing hours in that period, plus 7 January 2024 (both indices) and
+  3 November 2024 (the US clock-change Sunday);
+- two at 17:05 on 23 January 2011 (both indices), a quote before the open,
+  matching the earlier report of stray quotes before the Sunday open in 2011.
+
+**Independent check: the US jobs report.** The monthly jobs report is released
+at 08:30 New York time, usually on the first Friday of the month. For each
+first Friday from 2011 to 2023 (153 days; the holdout is excluded), I found the
+New York minute with the largest one-minute move between 07:00 and 10:00:
+
+| Minute of largest move | `spxusd` | `nsxusd` |
+|---|---|---|
+| 07:30–07:32 | 0% | 0% |
+| **08:30–08:32** | **56%** | **44%** |
+| 09:30–09:32 (cash open) | 7% | 10% |
+
+A one-hour clock error would move the release to 07:30 or 09:30. It is at 08:30
+in both eras (2011–2018: 42–59%; 2019–2023: 48–52%). In the mismatch weeks from
+2019, where taking the file time at face value would put the release at 07:30,
+the largest move is at 08:30–08:39 on every first Friday. The share is below
+100% because not every first Friday is a release day and some releases move the
+market little.
+
+**Conclusion.** The clock rule is confirmed by two independent anchors (the
+18:00 reopen and the 08:30 release). Decision D006.
 
 ## Stages
 
 1. Inventory and integrity: done (2026-12-08).
-2. Clock (file time zone): evidence done; conversion code in progress.
+2. Clock (file time zone): done (2026-12-08).
 3. US trading calendar: not started.
 4. Coverage and the usable-day rule: not started.
 5. Sampling grids: not started.
