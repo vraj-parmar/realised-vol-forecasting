@@ -4,7 +4,7 @@ Study notes for each topic, in the order the project needs them. Each note has a
 plain-English explanation, the maths, a small worked example, links to the
 code, and interview questions.
 
-1. Basics: returns, volatility and the stylised facts
+1. [Basics: returns, volatility and the stylised facts](01-basics.md)
 2. Realised measures
 3. Conditional volatility models (ARCH and GARCH)
 4. HAR
