@@ -17,3 +17,4 @@ Data notes:
 
 - [D1. Time zones and the file clock](data-1-time-zones.md)
 - [D2. Trading days, holidays and early closes](data-2-trading-days.md)
+- [D3. Missing data and the usable-day rule](data-3-coverage.md)

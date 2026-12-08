@@ -199,14 +199,54 @@ the clock rule (D006).
 F6 and F7 **confirm** the earlier project's reports of days with no cash
 session and of missing hours in 2023.
 
-**Pending:** the owner's choice on early-close days (decision D007).
+**Early-close days:** kept and flagged (decision D007, option A).
+
+## Stage 1.4: coverage (measured 2026-12-08; rule pending)
+
+Run with `uv run python -m realised_vol.coverage`. Code:
+`src/realised_vol/coverage.py`. Background: `docs/learning/data-3-coverage.md`.
+
+For every trading day: coverage (share of the 390 cash minutes, or 210 on early
+closes, that have a bar), the longest run of missing minutes, and the staleness
+of the last price at 09:29 and at the close.
+
+**Findings.**
+
+- `nsxusd`: median coverage 100% in every year; longest gap 0–1 minutes on a
+  typical day. Earlier report of 98–100% usable days: **confirmed**.
+- `spxusd`, 2010–2017: median coverage 85–99%, but the typical longest gap is
+  only 1–4 minutes. The missing minutes are scattered single minutes without a
+  new quote, not outages. The earlier report (33–64% of days at ≥ 95% coverage
+  in 2011–2014, 43% in 2017) is **confirmed**, but its reading as a data loss is
+  **not**: most of those days have no gap longer than 6 minutes.
+- 2023, both indices: about 44% of days have hours missing (fault F7); the
+  worst tenth have under 47% coverage and gaps of 120 minutes or more.
+  **Confirmed.**
+- Price staleness at 09:29 or the close above 5 minutes: 84 (`nsxusd`) and 93
+  (`spxusd`) days, mostly in 2023.
+
+**Share of trading days passing candidate rules** (each also needs a price within
+5 minutes of 09:29 and of the close):
+
+| Index, rule | Development | Validation | Holdout |
+|---|---|---|---|
+| `nsxusd`, R1 (≥ 95%, gap ≤ 15) | 98.7% | 88.3% | 99.3% |
+| `nsxusd`, R3 (≥ 80%, gap ≤ 15) | 99.2% | 88.3% | 99.3% |
+| `spxusd`, R1 | 63.8% | 88.3% | 99.4% |
+| `spxusd`, R3 | 93.8% | 88.4% | 99.4% |
+
+R2 (≥ 80%, gap ≤ 10) and R4 (≥ 80%, gap ≤ 30) are within one percentage point
+of R3. Full table by year: `processed/realised-vol-forecasting/coverage/`.
+
+**Pending:** the usable-day rule and the main index (owner's decision, stage 1
+gate).
 
 ## Stages
 
 1. Inventory and integrity: done (2026-12-08).
 2. Clock (file time zone): done (2026-12-08).
-3. US trading calendar: done (2026-12-08); early-close handling pending.
-4. Coverage and the usable-day rule: not started.
+3. US trading calendar: done (2026-12-08).
+4. Coverage and the usable-day rule: measured; rule pending.
 5. Sampling grids: not started.
 6. Noise check against tick data: not started.
 7. Daily outputs: not started.

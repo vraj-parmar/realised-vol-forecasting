@@ -101,5 +101,10 @@ analysis.
 - **Check.** Yearly trading-day counts match the published NYSE counts, and every
   holiday and early close is confirmed by the data (`docs/data-quality.md`,
   stage 1.3).
-- **Early-close days: pending the owner's choice** (options in
-  `docs/learning/data-2-trading-days.md`, section D2.5).
+- **Early-close days: option A, keep and flag** (owner's choice, 2026-12-08).
+  They are normal trading days with a 210-minute cash session (09:30–13:00),
+  marked by an `early_close` flag. Coverage is judged against 210 minutes. The
+  afternoon falls into the next day's overnight return, so close-to-close risk
+  is still fully measured. The flag allows a robustness check (results with
+  and without these days). Options B (mark unusable) and C (scale up by
+  390/210) were rejected: B leaves holes in the HAR averages; C invents data.

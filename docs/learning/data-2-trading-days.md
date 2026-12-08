@@ -177,7 +177,7 @@ The options:
 | B. Mark as not usable | Leave them out of model fitting and evaluation. | Leaves holes in the daily series, which the HAR averages (5-day, 22-day) then have to work around. |
 | C. Scale up | Multiply their realised variance by 390/210. | Assumes the afternoon would have been as volatile as the morning, which is invented data. |
 
-**Recommendation: A.** The day's total variance still covers the full
+**Decision: A** (decision D007). The day's total variance still covers the full
 close-to-close risk: the afternoon that did not trade falls into the **next**
 day's overnight return, so nothing is lost or double-counted. The flag allows a
 robustness check later (for example, results with and without these days).

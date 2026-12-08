@@ -73,3 +73,11 @@ def split_of(day: date) -> str:
         if split.contains(day):
             return split.name
     raise ValueError(f"{day} is outside every data split")
+
+
+def split_of_or_none(day: date) -> str | None:
+    """Like ``split_of``, but returns None for dates outside every split."""
+    try:
+        return split_of(day)
+    except ValueError:
+        return None
