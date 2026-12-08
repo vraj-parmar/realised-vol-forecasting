@@ -78,10 +78,56 @@ after 2018, sharply for `nsxusd`.
 - Time zone, bid-only bars, coverage, missing sessions and jumps: not yet
   re-checked.
 
+## Stage 1.2: the file clock (evidence, 2026-12-08)
+
+Run with `uv run python -m realised_vol.clock_evidence`. Code:
+`src/realised_vol/clock_evidence.py`. Background: `docs/learning/data-1-time-zones.md`.
+
+**Method.** The market reopens daily at 18:00 New York time. For every session,
+the first bar after a break of at least 30 minutes was found in file time, and
+tabulated by year and by summer-time regime (both regions on winter time, both
+on summer time, or the mismatch weeks when only the US is on summer time).
+
+**Result.** Most common reopen time, both indices:
+
+| Years | Both winter | Both summer | Mismatch weeks |
+|---|---|---|---|
+| 2010–2018 | 18:00 | 18:00 | 18:00 |
+| 2019–2026 | 18:00 | 18:00 | 17:00 |
+
+- Up to 2018 the file clock is New York local time.
+- From 2019 it is UTC−5 while Europe is on winter time and UTC−4 while Europe is
+  on summer time (New York time, but switching on European dates).
+- HistData's documented fixed UTC−5 is **rejected**: it would put the summer
+  reopen at 17:00.
+- The switch falls between November 2018 (last mismatch week at 18:00) and
+  March 2019 (first at 17:00). Both regions are on winter time throughout that
+  window, so any switch date inside it gives identical conversions.
+- 2010–2011 are **not** irregular for the reopen: all 2010 weekend reopens and
+  95% of 2011 ones fall between 18:00 and 18:10 file time. The lower share at
+  exactly 18:00 is sparse quoting (the first bar arrives a minute or two late).
+- Check of the proposed rule: converting weekend reopens with it places 97–98%
+  of them between 18:00 and 18:10 New York time in every regime. The rest are
+  late openings (missing data, such as February–July 2023), holiday sessions,
+  and a few quotes a few minutes before 18:00 in 2011. None shows a one-hour
+  shift.
+
+**Earlier findings re-checked:** the New York rule to 2018 and the European-date
+rule from 2019 are **confirmed**. "2010–2011 irregular" is **not confirmed** for
+the reopen; their other features are checked in later stages.
+
+**Still open.** Fault F1 (a repeated 19:00 hour on the last Sunday of October,
+2019–2025) sits on the European change date but on Sunday evening, not at the
+Saturday-evening change instant. To be explained before the conversion is
+signed off.
+
+**Status.** Conversion code (`src/realised_vol/clock.py`) to be written by the
+owner; tests are in `tests/test_clock.py`.
+
 ## Stages
 
 1. Inventory and integrity: done (2026-12-08).
-2. Clock (file time zone): not started.
+2. Clock (file time zone): evidence done; conversion code in progress.
 3. US trading calendar: not started.
 4. Coverage and the usable-day rule: not started.
 5. Sampling grids: not started.

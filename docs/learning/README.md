@@ -12,3 +12,7 @@ code, and interview questions.
 6. Using volatility forecasts
 7. The wider volatility field
 8. Reading list
+
+Data notes:
+
+- [D1. Time zones and the file clock](data-1-time-zones.md)
