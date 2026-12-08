@@ -83,7 +83,7 @@ Prices **multiply** from one day to the next: $99 = 100 \times 1.1 \times 0.9$. 
 the logarithm turns those multiplications into additions. So instead of the
 simple return, I use the **log return**:
 
-$$r_t = \ln\!\left(\frac{P_t}{P_{t-1}}\right)$$
+$$r_t = \ln\left(\frac{P_t}{P_{t-1}}\right)$$
 
 (a small $r$ for log returns, a capital $R$ for simple returns).
 
@@ -108,16 +108,24 @@ negligible. The gap only matters for big moves, like the 10% above.
 
 ### Going deeper
 
-- **Why they add up, in symbols.** Over several days, the total log return is
-  $\ln(P_T/P_0)$. Split it into steps:
-  $\ln\frac{P_T}{P_0} = \ln\left(\frac{P_1}{P_0}\cdot\frac{P_2}{P_1}\cdots\frac{P_T}{P_{T-1}}\right) = r_1 + r_2 + \dots + r_T$.
-  Every middle price cancels out.
-- **Why they are close for small moves.** A Taylor expansion (a way of writing a
-  function as a sum of simpler terms) gives $\ln(1+R) = R - R^2/2 + R^3/3 - \dots$.
-  When $R$ is small, $R^2$ is tiny, so $r \approx R$.
-- **Symmetry.** A 50% fall followed by a 50% rise leaves 75% of the money. Log
-  returns show this loss: $\ln 0.5 + \ln 1.5 = -0.288 = \ln 0.75$. Simple returns,
-  −50% and +50%, wrongly suggest breaking even.
+**Why they add up, in symbols.** Over $T$ days, the total log return is
+$\ln(P_T/P_0)$. The total price ratio is the product of the daily ratios, so:
+
+$$\ln\frac{P_T}{P_0} = \ln\left(\frac{P_1}{P_0} \cdot \frac{P_2}{P_1} \cdots \frac{P_T}{P_{T-1}}\right) = r_1 + r_2 + \cdots + r_T$$
+
+Every middle price cancels out: $P_1$ is on the bottom of one fraction and the
+top of the next.
+
+**Why they are close for small moves.** A Taylor expansion (a way of writing a
+function as a sum of simpler terms) gives:
+
+$$\ln(1+R) = R - \frac{R^2}{2} + \frac{R^3}{3} - \cdots$$
+
+When $R$ is small, $R^2$ is tiny, so $r \approx R$.
+
+**Symmetry.** A 50% fall followed by a 50% rise leaves 75% of the money. Log
+returns show this loss: $\ln 0.5 + \ln 1.5 = -0.288 = \ln 0.75$. Simple returns,
+−50% and +50%, wrongly suggest breaking even.
 
 ---
 
@@ -425,7 +433,7 @@ Step by step:
    log return: (0.000099 + 0.000155 + 0.000025 + 0.000025 + 0.000056) / 5 ≈
    **0.0000719**.
 3. **Daily volatility.** $\sqrt{0.0000719} = 0.00848$ = **0.848%** a day.
-4. **Yearly volatility.** $0.848\% \times \sqrt{252} = 0.848\% \times 15.87$ =
+4. **Yearly volatility.** 0.848% × √252 = 0.848% × 15.87 =
    **13.5%** a year.
 5. **The $n-1$ version.** Dividing by 4 instead of 5 gives a daily volatility of
    0.948%. With five days the choice matters; with hundreds, it does not.
@@ -489,7 +497,7 @@ what are you assuming?
 
 <details><summary>Answer</summary>
 
-About $2\% \times \sqrt{252} \approx 31.7\%$. I am assuming the daily returns are
+About 2% × √252 ≈ 31.7%. I am assuming the daily returns are
 independent and equally volatile, so their variances add up. If returns trend,
 the true figure is higher; if they reverse, lower. Since volatility changes over
 time, 2% is only an average anyway.
