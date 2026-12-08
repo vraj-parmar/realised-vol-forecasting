@@ -130,3 +130,15 @@ analysis.
 - **Rejected:** R1 (≥ 95%, gap ≤ 15), R2 (≥ 80%, gap ≤ 10), R4 (≥ 80%, gap ≤ 30).
 - **Open:** how models treat unusable days (gaps in the daily series) is decided
   with the model design in stage 3.
+
+## D009 — Main index (2026-12-08)
+
+- **Decision (owner's choice):** `nsxusd` (Nasdaq-100 CFD) is the main series
+  for the model comparison. `spxusd` (S&P 500 CFD) is the robustness check, run
+  through the same frozen pipeline.
+- **Why.** `nsxusd` data are near-complete and consistent in every year (99.2%
+  of development days usable). `spxusd` quotes updated less often before 2018,
+  which can bias realised variance down through stale prices.
+- **Known weakness.** The `nsxusd` bid–ask spread widened from about 0.25–0.5 to
+  1.6–2.4 index points from 2020, adding bid-bounce noise. Stage 1.6 measures it.
+- `config.MAIN_SYMBOL` holds the choice.

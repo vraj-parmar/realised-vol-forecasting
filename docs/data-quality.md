@@ -241,7 +241,7 @@ of R3. Full table by year: `processed/realised-vol-forecasting/coverage/`.
 **Rule fixed: R3** (decision D008). Usable days: `nsxusd` 99.2% / 88.3% / 99.3%
 and `spxusd` 93.8% / 88.4% / 99.4% of development / validation / holdout days.
 
-**Pending:** the main index (owner's decision, stage 1 gate).
+**Main index:** `nsxusd`, with `spxusd` as the robustness check (decision D009).
 
 ## Stages
 
@@ -249,6 +249,6 @@ and `spxusd` 93.8% / 88.4% / 99.4% of development / validation / holdout days.
 2. Clock (file time zone): done (2026-12-08).
 3. US trading calendar: done (2026-12-08).
 4. Coverage and the usable-day rule: done (2026-12-08).
-5. Sampling grids: not started.
+5. Sampling grids: in progress (owner writing `grid.py`).
 6. Noise check against tick data: not started.
 7. Daily outputs: not started.

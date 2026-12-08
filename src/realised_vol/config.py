@@ -22,6 +22,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DATA_DIR = REPO_ROOT.parent / "data"
 
 MAIN_SYMBOLS = ("spxusd", "nsxusd")
+MAIN_SYMBOL = "nsxusd"  # decision D009; spxusd is the robustness check
 OPTIONAL_SYMBOLS = ("grxeur", "ukxgbp", "jpxjpy")
 
 
