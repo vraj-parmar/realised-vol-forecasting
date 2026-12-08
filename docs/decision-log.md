@@ -159,3 +159,16 @@ analysis.
 - **Alternatives:** keep the first version; keep the last; mark every day with
   a conflict as unusable.
 - Coded once in `src/realised_vol/bars.py`, which every later stage uses.
+
+## D011 — Valid forecast target (2026-12-08, proposed; awaiting the owner's confirmation)
+
+- **Proposal.** A day's total-variance target (cash realised variance plus the
+  squared overnight return) is valid only if the day is usable (D008) **and**
+  `overnight_ok` is true: the previous trading day's close price and today's
+  09:30 price are each no more than 5 minutes old.
+- **Why.** Rule R3 checks the freshness of a day's own open and close. The
+  overnight return also needs the **previous** day's close; when the previous
+  day was unusable, that price can be hours old. This affects 7 `nsxusd` and 4
+  `spxusd` days in development and validation.
+- **Alternative:** use the usable flag alone and accept the stale overnight
+  returns on those days.

@@ -313,6 +313,39 @@ higher because spreads are wider outside the cash session.
 bouncing quotes). That is measured with the signature plot on development data
 in stage 2.
 
+## Stage 1.7: daily tables (2026-12-08)
+
+Run with `uv run python -m realised_vol.daily`. Code: `src/realised_vol/daily.py`.
+Output: `$CVP_DATA_DIR/processed/realised-vol-forecasting/daily/<symbol>.parquet`.
+
+One row per trading day, 2010-11-15 to 2023-12-29 (3,303 days per index):
+date, split, `usable`, `early_close`, open and close prices, the lists of
+cash-session log returns on the 1-, 5- and 10-minute grids (390, 78 and 39 on
+a normal day; 210, 42 and 21 on an early close), carried-forward counts, the
+overnight return, the close-to-close return, and `overnight_ok` (both the
+previous close and today's open price are no more than 5 minutes old).
+
+**Holdout kept out.** Holdout days are removed before any return is computed.
+`--include-holdout` writes them to a separate file, for stage 6 only.
+
+**Checks.**
+
+- Overnight return + sum of cash returns = close-to-close return on every day,
+  for all three grids (largest difference 0).
+- Close-to-close returns agree exactly with an independent calculation from the
+  5-minute grid's closes.
+
+**Days with a complete target** (usable and `overnight_ok`):
+
+| | Development | Validation |
+|---|---|---|
+| `nsxusd` | 2,274 of 2,297 | 885 of 1,006 |
+| `spxusd` | 2,153 of 2,297 | 887 of 1,006 |
+
+7 (`nsxusd`) and 4 (`spxusd`) usable days have a stale previous close, because
+the day before was unusable; their overnight return is unreliable. Proposed
+decision D011.
+
 ## Stages
 
 1. Inventory and integrity: done (2026-12-08).
@@ -321,4 +354,4 @@ in stage 2.
 4. Coverage and the usable-day rule: done (2026-12-08).
 5. Sampling grids: done (2026-12-08).
 6. Noise check against tick data: done (2026-12-08).
-7. Daily outputs: not started.
+7. Daily outputs: done (2026-12-08).
