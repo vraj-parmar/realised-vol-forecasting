@@ -343,8 +343,8 @@ previous close and today's open price are no more than 5 minutes old).
 | `spxusd` | 2,153 of 2,297 | 887 of 1,006 |
 
 7 (`nsxusd`) and 4 (`spxusd`) usable days have a stale previous close, because
-the day before was unusable; their overnight return is unreliable. Proposed
-decision D011.
+the day before was unusable; their overnight return is unreliable. Decision
+D011: only days with `target_ok` (usable and `overnight_ok`) count as targets.
 
 ## Stages
 

@@ -15,7 +15,9 @@ One row per trading day, with:
   day's close;
 - ``overnight_ok``: the previous day's close price is fresh (no more than 5
   minutes old) and today's open price is fresh, so ``r_overnight`` is sound;
-- ``r_close_to_close``: log close minus the previous trading day's log close.
+- ``r_close_to_close``: log close minus the previous trading day's log close;
+- ``target_ok``: ``usable`` and ``overnight_ok`` together; only these days
+  count as forecast targets (decision D011).
 
 **Holdout.** By default the table stops at the end of the validation split
 (2023-12-31): holdout returns are not computed until stage 6. Passing
@@ -89,6 +91,8 @@ def build_daily(grids: dict[int, pd.DataFrame], cov: pd.DataFrame) -> pd.DataFra
         (prev_close_stale <= coverage.MAX_END_STALENESS)
         & (daily["open_stale"] <= coverage.MAX_END_STALENESS)
     ).fillna(False)
+    # Decision D011: the day's total-variance target is valid only if both hold.
+    daily["target_ok"] = daily["usable"] & daily["overnight_ok"]
     return daily.drop(columns=["open_stale", "close_stale"])
 
 

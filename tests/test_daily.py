@@ -66,3 +66,5 @@ def test_overnight_not_ok_when_previous_close_is_stale():
     cov = _cov(close_stale=(6, 0))
     out = daily.build_daily(_grids(bars, cov), cov).set_index("date")
     assert not out.loc[DAYS[1], "overnight_ok"]
+    assert out.loc[DAYS[1], "usable"]
+    assert not out.loc[DAYS[1], "target_ok"]

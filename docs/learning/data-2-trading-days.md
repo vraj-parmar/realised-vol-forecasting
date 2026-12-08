@@ -41,10 +41,12 @@ For Wednesday 13 March 2019:
   so I treat it as **one single return**: the price at 09:30 against the price
   at the previous 16:00.
 
-The forecast target is then the day's total variance, which in symbols is
-$\text{RV}_{\text{cash}} + r_{\text{overnight}}^2$: the cash-session realised
-variance plus the squared overnight return. That covers all the risk from one
-close to the next.
+The forecast target is then the day's total variance:
+
+$$\text{TV}_t = \text{RV}^{\text{cash}}_t + r_{\text{overnight},t}^2$$
+
+the cash-session realised variance plus the squared overnight return. That
+covers all the risk from one close to the next.
 
 ---
 

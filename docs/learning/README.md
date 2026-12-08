@@ -5,7 +5,7 @@ plain-English explanation, the maths, a small worked example, links to the
 code, and interview questions.
 
 1. [Basics: returns, volatility and the stylised facts](01-basics.md)
-2. Realised measures
+2. [Realised measures](02-realised-measures.md)
 3. Conditional volatility models (ARCH and GARCH)
 4. HAR
 5. Forecast evaluation
