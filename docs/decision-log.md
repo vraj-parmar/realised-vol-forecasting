@@ -142,3 +142,20 @@ analysis.
 - **Known weakness.** The `nsxusd` bid–ask spread widened from about 0.25–0.5 to
   1.6–2.4 index points from 2020, adding bid-bounce noise. Stage 1.6 measures it.
 - `config.MAIN_SYMBOL` holds the choice.
+
+## D010 — Duplicate bars (2026-12-08, proposed; awaiting the owner's confirmation)
+
+- **Exact duplicates** (same New York minute, same open, high, low and close):
+  kept once. Removes fault F1, the replayed October hour (415 rows `spxusd`,
+  420 rows `nsxusd`).
+- **Conflicting duplicates** (same minute, different prices; fault F3, holdout
+  only): **every version is dropped** and the minute counts as missing;
+  previous-tick sampling then uses the bar before. 540 minutes (1,138 rows)
+  for `nsxusd`, 10 minutes (20 rows) for `spxusd`, all in 2026.
+- **Why.** There is no basis for choosing between versions: keeping the first or
+  last would be a guess, and averaging would invent a price. Dropping them is
+  the same treatment as any other missing minute and is covered by the
+  usable-day rule. Usable-day counts are unchanged by it (D008 table).
+- **Alternatives:** keep the first version; keep the last; mark every day with
+  a conflict as unusable.
+- Coded once in `src/realised_vol/bars.py`, which every later stage uses.

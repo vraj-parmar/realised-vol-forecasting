@@ -22,21 +22,18 @@ import argparse
 
 import pandas as pd
 
+from realised_vol import bars, config
 from realised_vol import calendar as cal
-from realised_vol import clock, config, raw
 
 MIN_BREAK = pd.Timedelta(minutes=30)
 MIN_CASH_BARS = 30  # fewer than this: treat the cash session as absent
 
 
 def new_york_bars(symbol: str) -> pd.Series:
-    """All bar times of one symbol in naive New York time, sorted and unique."""
-    parts = []
-    for path in raw.list_files(symbol, "m1"):
-        ts = raw.read_m1(path).query("parse_ok")["ts_file"]
-        ny = clock.utc_to_new_york(clock.file_to_utc(ts)).dt.tz_localize(None)
-        parts.append(ny.dropna())
-    return pd.concat(parts).drop_duplicates().sort_values().reset_index(drop=True)
+    """All bar times of one symbol in naive New York time, after the cleaning
+    rules in ``bars.load_bars``, sorted and unique."""
+    loaded, _ = bars.load_bars(symbol)
+    return loaded["ny"]
 
 
 def daily_profile(ny: pd.Series) -> pd.DataFrame:

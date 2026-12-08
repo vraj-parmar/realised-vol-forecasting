@@ -1,8 +1,5 @@
 """Tests for the previous-tick grids. All data are synthetic; expected values
 were worked out by hand (see docs/learning/data-4-sampling-grids.md, D4.3).
-
-Until grid.py is written, these are marked as expected failures
-(NotImplementedError only); any other error still fails.
 """
 
 from datetime import date
@@ -12,8 +9,6 @@ import pandas as pd
 import pytest
 
 from realised_vol import grid
-
-pytestmark = pytest.mark.xfail(raises=NotImplementedError, strict=False)
 
 T = pd.Timestamp
 
@@ -160,3 +155,25 @@ def test_build_grid_order_of_input_does_not_matter():
     a = grid.build_grid(bars, DAYS.iloc[[0]], 10).reset_index(drop=True)
     b = grid.build_grid(shuffled, DAYS.iloc[[0]], 10).reset_index(drop=True)
     pd.testing.assert_frame_equal(a, b)
+
+
+def test_build_grid_mixes_early_and_normal_days_in_time_order():
+    bars = pd.concat(
+        [
+            _bars("2019-11-27 09:00", "2019-11-27 16:30"),
+            _bars("2019-11-29 09:00", "2019-11-29 13:30"),
+            _bars("2019-12-02 09:00", "2019-12-02 16:30"),
+        ]
+    )
+    days = pd.DataFrame(
+        {
+            "date": [date(2019, 11, 27), date(2019, 11, 29), date(2019, 12, 2)],
+            "early_close": [False, True, False],
+        }
+    )
+    g = grid.build_grid(bars, days, 5)
+    assert g.groupby("date").size().tolist() == [79, 43, 79]
+    assert g["grid_time"].is_monotonic_increasing
+    assert g[g["date"] == date(2019, 11, 29)]["grid_time"].iloc[-1] == T(
+        "2019-11-29 13:00"
+    )

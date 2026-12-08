@@ -171,7 +171,72 @@ possible.
 
 ---
 
-## D4.7 Summary in five lines
+## D4.7 How `grid.py` works
+
+The code is in `src/realised_vol/grid.py`; the cleaned bars come from
+`src/realised_vol/bars.py`.
+
+**1. `grid_times`: the grid for one day.** It checks that the spacing divides
+the session exactly (390 minutes, or 210 on an early close), then lists the
+times from 09:30 in steps of Δ. Five-minute steps on a normal day: 78 steps, so
+79 times, the last at 16:00. A 7-minute spacing is refused, because 390 / 7 is
+not a whole number and the last grid time would miss the close.
+
+**2. `previous_tick`: the core lookup.** Given the sorted bar end times, their
+closes, and the grid times, it finds every grid price at once with
+`np.searchsorted(end_times, at, side="right") - 1`.
+
+`searchsorted` answers: "where would this grid time slot into the sorted list
+of end times?" With `side="right"`, a bar ending **exactly** at T slots in
+**before** T, so after subtracting one it is the bar chosen. In the D4.3
+example, for the grid time 09:40:
+
+| End times | 09:34 | 09:35 | 09:36 | 09:37 | 09:38 | 09:39 | 09:41 |
+|---|---|---|---|---|---|---|---|
+| Position | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+
+09:40 slots in at position 6 (before 09:41); minus one gives position 5, the
+bar ending 09:39, so the price is 4006 and it is 1 minute old. A grid time
+before the first bar gives position −1: no price (NaN).
+
+**3. `build_grid`: every day at once.**
+
+- It refuses repeated bar labels; the loader must resolve duplicates first.
+- It turns each label into an end time (label + 1 minute) and sorts them.
+- It lists every day's grid times in one long column (early-close days get
+  their shorter grid) and calls `previous_tick` once for the whole column.
+  One call for 1.5 million grid points takes a fraction of a second.
+- Times are converted to the same unit first: pandas 3 stores times in
+  microseconds by default, NumPy arrays here are in nanoseconds, and comparing
+  the two without converting would give wrong answers.
+
+**4. `carried_forward`: the bookkeeping.** For each day it counts the grid
+points with staleness above zero and the oldest one.
+
+**The bar loader (`bars.py`)** applies the cleaning rules once, for every stage:
+it converts the clock, keeps exact duplicates once (fault F1), and drops every
+version of a minute that appears with different prices (fault F3, holdout
+only), so that minute counts as missing.
+
+### What the grids show
+
+Built for both indices at 1, 5 and 10 minutes, for every trading day from
+15 November 2010 to 13 November 2026. On **usable** days:
+
+| | Development | Validation | Holdout |
+|---|---|---|---|
+| `nsxusd`, 5-min points carried forward | 0.15% | 0.02% | 0.20% |
+| `spxusd`, 5-min points carried forward | 4.2% | 0.12% | 0.06% |
+| Oldest carried price (either index) | 15 min | 10 min | 15 min |
+
+So `nsxusd` almost never needs a carried price. `spxusd` needs one at about 1 in
+24 five-minute points before 2018, which matches its scattered missing minutes
+(data note 3). No usable-day price is more than 15 minutes old, as rule R3
+guarantees.
+
+---
+
+## D4.8 Summary in five lines
 
 1. A grid is a list of evenly spaced times (every 1, 5 or 10 minutes from 09:30
    to the close), with one price per time.
@@ -186,7 +251,7 @@ possible.
 
 ---
 
-## D4.8 Interview questions
+## D4.9 Interview questions
 
 **Q1.** What is previous-tick sampling, and why is it preferred to linear
 interpolation for realised variance?

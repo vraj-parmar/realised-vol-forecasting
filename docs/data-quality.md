@@ -243,12 +243,43 @@ and `spxusd` 93.8% / 88.4% / 99.4% of development / validation / holdout days.
 
 **Main index:** `nsxusd`, with `spxusd` as the robustness check (decision D009).
 
+## Stage 1.5: sampling grids (2026-12-08)
+
+Run with `uv run python -m realised_vol.build_grids`. Code:
+`src/realised_vol/grid.py`, `src/realised_vol/bars.py`. Background:
+`docs/learning/data-4-sampling-grids.md`.
+
+**Bar loading (all stages now read bars this way).** Rows read: 4,699,036
+(`spxusd`) and 5,334,518 (`nsxusd`). No unparseable rows and no
+non-existent or ambiguous times. Exact duplicates kept once: 415 and 420 rows
+(fault F1). Conflicting duplicates dropped: 20 rows over 10 minutes (`spxusd`)
+and 1,138 rows over 540 minutes (`nsxusd`), all in 2026 (fault F3, decision
+D010, proposed). Coverage and usable-day counts were recomputed with this
+loader and are unchanged.
+
+**Grids.** Previous-tick prices at 1, 5 and 10 minutes from 09:30 to the close
+(16:00, or 13:00 on early closes) for every trading day from 2010-11-15 to
+2026-11-13: 1,567,264 one-minute points per index. No grid price is missing.
+Bar labels are treated as the start of the minute (to be confirmed with tick
+data in stage 1.6).
+
+**Carried-forward points on usable days (5-minute grid):**
+
+| | Development | Validation | Holdout |
+|---|---|---|---|
+| `nsxusd` | 0.15% | 0.02% | 0.20% |
+| `spxusd` | 4.16% | 0.12% | 0.06% |
+
+The oldest carried price on a usable day is 15 minutes, the limit set by rule
+R3. The 1- and 10-minute grids give similar shares. Per-day counts:
+`processed/realised-vol-forecasting/grids/carried_forward.csv`.
+
 ## Stages
 
 1. Inventory and integrity: done (2026-12-08).
 2. Clock (file time zone): done (2026-12-08).
 3. US trading calendar: done (2026-12-08).
 4. Coverage and the usable-day rule: done (2026-12-08).
-5. Sampling grids: in progress (owner writing `grid.py`).
+5. Sampling grids: done (2026-12-08); duplicate rule D010 awaiting confirmation.
 6. Noise check against tick data: not started.
 7. Daily outputs: not started.
