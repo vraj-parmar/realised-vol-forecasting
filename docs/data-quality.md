@@ -201,7 +201,7 @@ session and of missing hours in 2023.
 
 **Early-close days:** kept and flagged (decision D007, option A).
 
-## Stage 1.4: coverage (measured 2026-12-08; rule pending)
+## Stage 1.4: coverage and the usable-day rule (2026-12-08)
 
 Run with `uv run python -m realised_vol.coverage`. Code:
 `src/realised_vol/coverage.py`. Background: `docs/learning/data-3-coverage.md`.
@@ -238,15 +238,17 @@ of the last price at 09:29 and at the close.
 R2 (≥ 80%, gap ≤ 10) and R4 (≥ 80%, gap ≤ 30) are within one percentage point
 of R3. Full table by year: `processed/realised-vol-forecasting/coverage/`.
 
-**Pending:** the usable-day rule and the main index (owner's decision, stage 1
-gate).
+**Rule fixed: R3** (decision D008). Usable days: `nsxusd` 99.2% / 88.3% / 99.3%
+and `spxusd` 93.8% / 88.4% / 99.4% of development / validation / holdout days.
+
+**Pending:** the main index (owner's decision, stage 1 gate).
 
 ## Stages
 
 1. Inventory and integrity: done (2026-12-08).
 2. Clock (file time zone): done (2026-12-08).
 3. US trading calendar: done (2026-12-08).
-4. Coverage and the usable-day rule: measured; rule pending.
+4. Coverage and the usable-day rule: done (2026-12-08).
 5. Sampling grids: not started.
 6. Noise check against tick data: not started.
 7. Daily outputs: not started.

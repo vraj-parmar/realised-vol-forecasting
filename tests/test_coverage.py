@@ -74,3 +74,22 @@ def test_missing_day_has_zero_coverage():
     assert cov["open_stale"] == pytest.approx(
         (24 * 60) - (16 * 60 + 59) + (9 * 60 + 29)
     )
+
+
+def test_usable_rule_r3():
+    cov = pd.DataFrame(
+        {
+            "coverage": [1.0, 0.80, 0.79, 0.95, 0.95, 0.95],
+            "longest_gap": [0, 15, 3, 16, 3, 3],
+            "open_stale": [0, 0, 0, 0, 6, 0],
+            "close_stale": [0, 0, 0, 0, 0, 6],
+        }
+    )
+    assert list(coverage.add_usable(cov)["usable"]) == [
+        True,
+        True,  # exactly at both limits
+        False,  # coverage below 80%
+        False,  # gap longer than 15 minutes
+        False,  # stale price at 09:29
+        False,  # stale price at the close
+    ]

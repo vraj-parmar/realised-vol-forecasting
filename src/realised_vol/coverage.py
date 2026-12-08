@@ -12,8 +12,11 @@ For every trading day in the calendar, measured on New York time:
   09:29 (or before the close) and that minute. 0 means the bar is there. These
   matter for the overnight return, which needs a price at both ends.
 
-No usable-day rule is applied here. The owner chooses it from these numbers
-(stage 1.4 gate). Run with ``uv run python -m realised_vol.coverage``.
+The ``usable`` column applies the fixed usable-day rule (decision D008):
+coverage of at least 80%, no gap longer than 15 minutes, and a price no more
+than 5 minutes old at 09:29 and at the close.
+
+Run with ``uv run python -m realised_vol.coverage``.
 Timestamps only.
 """
 
@@ -94,13 +97,34 @@ def run(symbol: str) -> pd.DataFrame:
     return cov
 
 
+# The usable-day rule, fixed by the owner before any realised variance was
+# computed (decision D008): rule R3.
+MIN_COVERAGE = 0.80
+MAX_GAP_MINUTES = 15
+MAX_END_STALENESS = 5  # minutes, at 09:29 and at the close
+
+
 def candidate_rules() -> dict[str, tuple[float, int]]:
-    """Candidate usable-day rules: (minimum coverage, maximum longest gap)."""
+    """The rules compared in stage 1.4: (minimum coverage, maximum gap)."""
     return {
-        "strict (99%, gap <= 5)": (0.99, 5),
-        "brief (95%, gap <= 15)": (0.95, 15),
-        "loose (90%, gap <= 30)": (0.90, 30),
+        "R1 (95%, gap <= 15)": (0.95, 15),
+        "R2 (80%, gap <= 10)": (0.80, 10),
+        "R3 (80%, gap <= 15)": (MIN_COVERAGE, MAX_GAP_MINUTES),
+        "R4 (80%, gap <= 30)": (0.80, 30),
     }
+
+
+def passes(cov: pd.DataFrame, min_cov: float, max_gap: int) -> pd.Series:
+    """Coverage and gap limits, plus a fresh price at both ends of the session."""
+    fresh_ends = (cov["open_stale"] <= MAX_END_STALENESS) & (
+        cov["close_stale"] <= MAX_END_STALENESS
+    )
+    return (cov["coverage"] >= min_cov) & (cov["longest_gap"] <= max_gap) & fresh_ends
+
+
+def add_usable(cov: pd.DataFrame) -> pd.DataFrame:
+    """Add the ``usable`` flag from the fixed rule (D008)."""
+    return cov.assign(usable=passes(cov, MIN_COVERAGE, MAX_GAP_MINUTES))
 
 
 def rule_table(cov: pd.DataFrame) -> pd.DataFrame:
@@ -108,7 +132,7 @@ def rule_table(cov: pd.DataFrame) -> pd.DataFrame:
     year = pd.to_datetime(cov["date"]).dt.year
     out = {"days": cov.groupby([cov["symbol"], year]).size()}
     for name, (min_cov, max_gap) in candidate_rules().items():
-        ok = (cov["coverage"] >= min_cov) & (cov["longest_gap"] <= max_gap)
+        ok = passes(cov, min_cov, max_gap)
         out[name] = ok.groupby([cov["symbol"], year]).mean().round(3)
     table = pd.DataFrame(out)
     table.index.names = ["symbol", "year"]
@@ -119,7 +143,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("symbols", nargs="*", default=list(config.MAIN_SYMBOLS))
     args = parser.parse_args()
-    cov = pd.concat([run(s) for s in args.symbols], ignore_index=True)
+    cov = add_usable(pd.concat([run(s) for s in args.symbols], ignore_index=True))
     out = config.processed_dir() / "coverage"
     out.mkdir(parents=True, exist_ok=True)
     cov.to_csv(out / "day_coverage.csv", index=False)

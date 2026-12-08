@@ -129,7 +129,11 @@ Share of trading days that pass:
 
 ### My choice and why
 
-**To be decided** (stage 1.4 gate). See `docs/decision-log.md`.
+**R3**: at least 80% of minutes, no gap longer than 15 minutes, and a fresh
+price at both ends (decision D008). The gap limit is what protects against real
+outages; a high coverage threshold would mostly punish minutes where the price
+simply did not change. I fixed the rule before computing any realised variance,
+so it could not be tuned to make the results look better.
 
 ---
 

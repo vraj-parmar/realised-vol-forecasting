@@ -108,3 +108,25 @@ analysis.
   is still fully measured. The flag allows a robustness check (results with
   and without these days). Options B (mark unusable) and C (scale up by
   390/210) were rejected: B leaves holes in the HAR averages; C invents data.
+
+## D008 — Usable-day rule (2026-12-08)
+
+- **Decision (owner's choice): rule R3.** A trading day is usable if its cash
+  session has at least 80% of its minutes (390, or 210 on early closes), no run
+  of missing minutes longer than 15 minutes, and a price no more than 5 minutes
+  old at 09:29 and at the close. Fixed before any realised variance was
+  computed. Coded in `src/realised_vol/coverage.py` (`usable` column).
+- **Why.** The longest-gap limit rejects real outages. A 95% coverage threshold
+  (rule R1) would reject a third of `spxusd` development days whose only problem
+  is scattered single minutes with no new quote, where carrying the price
+  forward is exact. For `nsxusd` the choice makes almost no difference.
+- **Usable days:**
+
+  | | Development | Validation | Holdout |
+  |---|---|---|---|
+  | `nsxusd` | 2,278 of 2,297 (99.2%) | 888 of 1,006 (88.3%) | 716 of 721 (99.3%) |
+  | `spxusd` | 2,155 of 2,297 (93.8%) | 889 of 1,006 (88.4%) | 717 of 721 (99.4%) |
+
+- **Rejected:** R1 (≥ 95%, gap ≤ 15), R2 (≥ 80%, gap ≤ 10), R4 (≥ 80%, gap ≤ 30).
+- **Open:** how models treat unusable days (gaps in the daily series) is decided
+  with the model design in stage 3.
