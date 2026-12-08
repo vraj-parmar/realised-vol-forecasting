@@ -87,3 +87,19 @@ analysis.
   results; 2019-01-01 matches the file boundary.
 - **Non-existent and ambiguous times** become NaT. None occur in the data.
 - **Fault F1** (repeated Sunday hour): the second, identical copy is dropped.
+
+## D007 — Trading days and the US calendar (2026-12-08)
+
+- **Trading day.** Day t is the overnight period (previous trading day's cash
+  close to 09:30 New York time) plus the cash session (09:30 to 16:00, or 13:00
+  on early-close days). Weekends and holidays are not trading days; the next
+  overnight period stretches over them.
+- **Calendar.** Rule-based NYSE calendar in `src/realised_vol/calendar.py`:
+  the ten holiday rules (Juneteenth from 2022), the Saturday/Sunday observance
+  rule with the 31 December exception, three early-close rules, and one-off
+  closures on 29–30 October 2012, 5 December 2018 and 9 January 2025.
+- **Check.** Yearly trading-day counts match the published NYSE counts, and every
+  holiday and early close is confirmed by the data (`docs/data-quality.md`,
+  stage 1.3).
+- **Early-close days: pending the owner's choice** (options in
+  `docs/learning/data-2-trading-days.md`, section D2.5).

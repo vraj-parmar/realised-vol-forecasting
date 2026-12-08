@@ -162,11 +162,50 @@ market little.
 **Conclusion.** The clock rule is confirmed by two independent anchors (the
 18:00 reopen and the 08:30 release). Decision D006.
 
+## Stage 1.3: US trading calendar (2026-12-08)
+
+Code: `src/realised_vol/calendar.py` (rules) and
+`src/realised_vol/calendar_check.py` (check against the data, run with
+`uv run python -m realised_vol.calendar_check`). Background:
+`docs/learning/data-2-trading-days.md`.
+
+**Calendar.** Generated from the NYSE rules for 2010–2026 plus three one-off
+closures. Trading days per year match the published NYSE counts (tests for
+2011–2013, 2015, 2017–2024). 2026 is generated from the rules; any closure
+announced after mid-2026 would not be included, but the data to 13 November
+2026 show none.
+
+**Check against the data.** For every weekday: bars in the 09:30–16:00 New York
+window, and the start of the first pause of 30 minutes or more after 10:00.
+
+| Calendar | Days per index | What the data show |
+|---|---|---|
+| Holiday | 151 | all: no cash session (53–54) or an early stop (97–98), three-quarters of them at 12:45–13:30 and most of the rest around 11:30 (2010–2014) |
+| Early close | 34 | all stop early, 31 of them at 13:14–13:16 (the futures' 13:15 early close) |
+| Normal | 3,990 | 3,872 normal; 118 odd, all explained below as data gaps |
+
+No calendar holiday or early close looks like a normal day, and no unlisted
+closure appears. The 13:15 stop on early-close days is one more confirmation of
+the clock rule (D006).
+
+**Ordinary days that look odd (data faults, passed to stage 1.4):**
+
+| ID | Fault | Days | Split |
+|---|---|---|---|
+| F6 | No cash session at all | 21–24 February 2017; 30 November 2020 (both indices) | Development, validation |
+| F7 | Cash session stops early, hours missing | 107 days per index, February to July 2023 | Validation |
+| F8 | Shorter gaps in the cash session | `spxusd`: 2010-12-31 (the 2010 file ends at 14:57), 2015-08-21, 2024-01-08, 2024-01-12, 2024-01-22, 2026-11-05; `nsxusd`: 2015-08-21, 2024-08-12, 2024-10-24, 2024-10-28, 2024-11-14, 2026-03-12 | Development, holdout |
+
+F6 and F7 **confirm** the earlier project's reports of days with no cash
+session and of missing hours in 2023.
+
+**Pending:** the owner's choice on early-close days (decision D007).
+
 ## Stages
 
 1. Inventory and integrity: done (2026-12-08).
 2. Clock (file time zone): done (2026-12-08).
-3. US trading calendar: not started.
+3. US trading calendar: done (2026-12-08); early-close handling pending.
 4. Coverage and the usable-day rule: not started.
 5. Sampling grids: not started.
 6. Noise check against tick data: not started.
