@@ -1,15 +1,9 @@
-"""Tests for the losses, with the worked examples from note 5.
-
-Until losses.py is written, these are marked as expected failures
-(NotImplementedError only); any other error still fails.
-"""
+"""Tests for the losses, with the worked examples from note 5."""
 
 import numpy as np
 import pytest
 
 from realised_vol import losses
-
-pytestmark = pytest.mark.xfail(raises=NotImplementedError, strict=False)
 
 
 def test_qlike_examples():

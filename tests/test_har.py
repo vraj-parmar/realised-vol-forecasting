@@ -1,8 +1,5 @@
 """Tests for the HAR regressions. Reference values come from statsmodels and
 from small hand-checked examples.
-
-Until har.py is written, these are marked as expected failures
-(NotImplementedError only); any other error still fails.
 """
 
 import numpy as np
@@ -10,8 +7,6 @@ import pytest
 import statsmodels.api as sm
 
 from realised_vol import har
-
-pytestmark = pytest.mark.xfail(raises=NotImplementedError, strict=False)
 
 
 def _data(n=300, seed=5):

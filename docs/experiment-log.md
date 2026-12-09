@@ -49,3 +49,25 @@ be a new, numbered and counted variant.
 The GARCH fits listed include month ends in the validation split (they serve
 validation origins later); only their parameters were looked at, not any
 forecast performance.
+
+### 2026-12-09: all nine models on development origins (pipeline check)
+
+Not a trial and not used to change anything: the pre-registration is frozen.
+Run to check the whole pipeline end to end (`walkforward --split development`,
+then `evaluate --split development --reps 1000`; validation will use the
+registered 10,000 replications). No forecast was floored.
+
+`nsxusd`, 1-day horizon, 1,757 common origins:
+
+| | M1 | M2 | M3 | M4 | M5 | M6 | M7 | M8 | M9 |
+|---|---|---|---|---|---|---|---|---|---|
+| Mean QLIKE | 0.372 | 0.360 | 0.336 | 0.303 | 0.274 | 0.262 | **0.256** | 0.289 | 0.259 |
+| Mean MSE, (%²)² | 1.88 | 1.73 | 1.58 | 1.36 | **1.13** | 1.38 | 1.34 | 1.38 | 1.40 |
+| In 90% MCS (QLIKE) | no | no | no | no | yes | yes | yes | no | yes |
+
+On development, the pre-registered criteria would **not** be met: M6 and M7
+beat M1 and M4 clearly (Holm p < 0.0001) but not M5 (Holm p about 0.26), and
+GJR-GARCH (M5) stays in the Model Confidence Set. On MSE, M5 is best. HAR-CJ
+(M8) is the weakest HAR model, consistent with the noisy jump measure found in
+stage 2. `spxusd` shows the same ordering at 1 day (M7 best on QLIKE, M5 in the
+set). These are development results only; the verdict is decided on validation.

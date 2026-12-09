@@ -301,3 +301,27 @@ the intervals are too narrow. A block bootstrap resamples runs of consecutive
 days to keep the dependence.
 
 </details>
+
+---
+
+## 5.12 How the evaluation code works
+
+`src/realised_vol/losses.py` has the two losses, as one line each; QLIKE refuses
+any zero or negative value rather than returning a silent NaN.
+
+`src/realised_vol/evaluate.py`, per horizon:
+
+1. **Common sample:** keep only origins where all nine models forecast and the
+   target exists, so every model is scored on the same days.
+2. **Losses:** QLIKE and MSE per origin and model.
+3. **Newey–West lag:** $L = h - 1 + \lfloor 4(T/100)^{2/9} \rfloor$, which is 7 at
+   1 day with about 1,000 origins.
+4. **Diebold–Mariano:** for each pair, the mean loss difference divided by
+   $\sqrt{\text{LRV}/T}$, with the long-run variance from the Bartlett weights.
+5. **MCS:** `arch.bootstrap.MCS` with the range statistic, a stationary
+   bootstrap and a Politis–White block length.
+6. **Intervals:** a stationary bootstrap of each loss difference, taking the
+   2.5th and 97.5th percentiles of the resampled means.
+7. **Mincer–Zarnowitz:** OLS of the target on the forecast, and a Wald test of
+   $a = 0, b = 1$ using the Newey–West covariance from `har.py`.
+8. **Verdict:** the three pre-registered criteria, with Holm-adjusted p-values.

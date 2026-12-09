@@ -59,7 +59,6 @@ def test_target_is_the_sum_of_the_next_h_days():
         assert inp.loc[t, "y5"] == pytest.approx(inp.loc[t + 1 : t + 5, "tv"].sum())
 
 
-@pytest.mark.xfail(raises=NotImplementedError, strict=False)
 def test_har_forecast_ignores_the_future():
     inp = _inputs()
     origins = np.array([700])
@@ -73,7 +72,6 @@ def test_har_forecast_ignores_the_future():
     assert c[0] != pytest.approx(a[0])
 
 
-@pytest.mark.xfail(raises=NotImplementedError, strict=False)
 def test_all_nine_models_and_the_floor_rule():
     inp = _inputs()
     origins = np.flatnonzero(inp["split"] == "validation")

@@ -280,3 +280,28 @@ and monthly structure captures long memory, while GARCH's exponential decay
 forgets too quickly.
 
 </details>
+
+---
+
+## 4.11 How `har.py` works
+
+- **`add_constant`** puts a column of ones in front of the regressors, so the
+  first coefficient is the intercept $\beta_0$.
+- **`fit_ols`** solves least squares with `np.linalg.lstsq`, which is more
+  stable than computing $(Z^\top Z)^{-1}$ directly. It returns the coefficients,
+  the residuals and the residual variance, dividing by $n - k$ (rows minus
+  coefficients) so that it is unbiased. It refuses a fit with no more rows than
+  coefficients.
+- **`predict`** is one dot product: the coefficients times $[1, x_1, \dots, x_k]$.
+- **`har_forecast`** fits in levels for M6, M8 and M9. For M7 it fits logs on
+  logs and returns $\exp(\text{prediction} + s^2/2)$, the bias correction of
+  section 4.6.
+- **`newey_west_cov`** builds each row's "score" $g_i = Z_i u_i$, adds up
+  $g_i g_i^\top$ (the lag-0 term), then for each lag $\ell$ the products of scores
+  $\ell$ rows apart with the falling weight $1 - \ell/(L+1)$, and finally
+  sandwiches the result between two copies of $(Z^\top Z)^{-1}$. The tests check
+  it against `statsmodels` to eight significant figures.
+
+The harness (`walkforward.py`) calls `har_forecast` once per model, horizon and
+origin, about 21,000 fits for `nsxusd` on development, with a training set that
+only ever contains targets known at that origin.
