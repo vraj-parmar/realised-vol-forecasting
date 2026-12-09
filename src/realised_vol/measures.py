@@ -19,6 +19,10 @@ tables contain no holdout rows unless built with ``--include-holdout``):
 - ``r_overnight``, ``r_close_to_close``;
 - ``tv``: total variance, ``rv + r_overnight**2``, the forecast target
   (note 2, section 2.9). Valid only where ``target_ok``.
+
+With ``--include-holdout`` (stage 6 only) the holdout days are added and the
+table is written to ``<symbol>_with_holdout.parquet``; the main file is left
+unchanged.
 """
 
 from __future__ import annotations
@@ -28,7 +32,7 @@ import argparse
 import numpy as np
 import pandas as pd
 
-from realised_vol import config
+from realised_vol import config, daily
 from realised_vol import estimators as est
 
 DELTA = 5  # minutes, decision D013
@@ -74,13 +78,19 @@ def build_measures(daily: pd.DataFrame) -> pd.DataFrame:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("symbols", nargs="*", default=list(config.MAIN_SYMBOLS))
+    parser.add_argument(
+        "--include-holdout",
+        action="store_true",
+        help="stage 6 only: also compute the holdout days, into a separate file",
+    )
     args = parser.parse_args()
     out = config.processed_dir() / "measures"
     out.mkdir(parents=True, exist_ok=True)
     for symbol in args.symbols:
-        daily = pd.read_parquet(config.processed_dir() / "daily" / f"{symbol}.parquet")
-        m = build_measures(daily)
-        m.to_parquet(out / f"{symbol}.parquet", index=False)
+        daily_table = daily.load_daily(symbol, args.include_holdout)
+        m = build_measures(daily_table)
+        name = f"{symbol}_with_holdout" if args.include_holdout else symbol
+        m.to_parquet(out / f"{name}.parquet", index=False)
         ok = m[m["target_ok"]]
         missing = int(ok[["rv", "bv", "tv"]].isna().sum().sum())
         print(

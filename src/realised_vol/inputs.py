@@ -34,8 +34,9 @@ HORIZONS = (1, 5, 22)
 SERIES = ("tv", "c", "j", "rs_neg", "rs_pos")
 
 
-def load_measures(symbol: str) -> pd.DataFrame:
-    path = config.processed_dir() / "measures" / f"{symbol}.parquet"
+def load_measures(symbol: str, include_holdout: bool = False) -> pd.DataFrame:
+    name = f"{symbol}_with_holdout" if include_holdout else symbol
+    path = config.processed_dir() / "measures" / f"{name}.parquet"
     m = pd.read_parquet(path)
     return m.sort_values("date").reset_index(drop=True)
 

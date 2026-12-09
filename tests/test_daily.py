@@ -68,3 +68,18 @@ def test_overnight_not_ok_when_previous_close_is_stale():
     assert not out.loc[DAYS[1], "overnight_ok"]
     assert out.loc[DAYS[1], "usable"]
     assert not out.loc[DAYS[1], "target_ok"]
+
+
+def test_load_daily_adds_holdout_only_when_asked(tmp_path, monkeypatch):
+    monkeypatch.setenv("CVP_DATA_DIR", str(tmp_path))
+    folder = tmp_path / "processed" / "realised-vol-forecasting" / "daily"
+    folder.mkdir(parents=True)
+    main = pd.DataFrame({"date": [date(2023, 12, 29)], "split": ["validation"]})
+    hold = pd.DataFrame({"date": [date(2024, 1, 2)], "split": ["holdout"]})
+    main.to_parquet(folder / "nsxusd.parquet")
+    assert len(daily.load_daily("nsxusd")) == 1
+    with pytest.raises(FileNotFoundError):
+        daily.load_daily("nsxusd", include_holdout=True)
+    hold.to_parquet(folder / "nsxusd_holdout.parquet")
+    both = daily.load_daily("nsxusd", include_holdout=True)
+    assert both["split"].tolist() == ["validation", "holdout"]

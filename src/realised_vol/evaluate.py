@@ -267,7 +267,9 @@ def verdict(res: dict[str, object]) -> pd.DataFrame:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--split", required=True, choices=["development", "validation"])
+    parser.add_argument(
+        "--split", required=True, choices=["development", "validation", "holdout"]
+    )
     parser.add_argument("--reps", type=int, default=10_000)
     parser.add_argument("symbols", nargs="*", default=[config.MAIN_SYMBOL, "spxusd"])
     args = parser.parse_args()

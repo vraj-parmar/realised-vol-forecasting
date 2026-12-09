@@ -113,7 +113,10 @@ def forecast_table(
 
 
 def run(symbol: str, split: str) -> tuple[pd.DataFrame, pd.DataFrame]:
-    inp = inputs.build_inputs(inputs.load_measures(symbol))
+    # The holdout run (stage 6) reads the table that includes the holdout days;
+    # everything else reads development and validation only.
+    m = inputs.load_measures(symbol, include_holdout=split == "holdout")
+    inp = inputs.build_inputs(m)
     garch, fits = {}, []
     for m, asym in (("M4", False), ("M5", True)):
         fc, f = models.garch_forecasts(inp["r"], inp["date"], inputs.HORIZONS, asym)
@@ -126,7 +129,9 @@ def run(symbol: str, split: str) -> tuple[pd.DataFrame, pd.DataFrame]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--split", required=True, choices=["development", "validation"])
+    parser.add_argument(
+        "--split", required=True, choices=["development", "validation", "holdout"]
+    )
     parser.add_argument("symbols", nargs="*", default=list(config.MAIN_SYMBOLS))
     args = parser.parse_args()
     out = config.processed_dir() / "forecasts"

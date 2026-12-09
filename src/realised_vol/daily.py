@@ -102,6 +102,23 @@ def identity_error(daily: pd.DataFrame, delta: int) -> pd.Series:
     return daily["r_overnight"] + cash - daily["r_close_to_close"]
 
 
+def load_daily(
+    symbol: str, include_holdout: bool = False, columns: list[str] | None = None
+) -> pd.DataFrame:
+    """The daily table, with the holdout rows appended only when asked for."""
+    folder = config.processed_dir() / "daily"
+    parts = [pd.read_parquet(folder / f"{symbol}.parquet", columns=columns)]
+    if include_holdout:
+        path = folder / f"{symbol}_holdout.parquet"
+        if not path.exists():
+            raise FileNotFoundError(
+                f"{path} is missing: run `daily --include-holdout` first (stage 6)"
+            )
+        parts.append(pd.read_parquet(path, columns=columns))
+    out = pd.concat(parts, ignore_index=True)
+    return out.sort_values("date").reset_index(drop=True)
+
+
 def _load_grids(symbol: str) -> dict[int, pd.DataFrame]:
     folder = config.processed_dir() / "grids"
     out = {}

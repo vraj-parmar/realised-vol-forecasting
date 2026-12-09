@@ -27,6 +27,7 @@ import numpy as np
 import pandas as pd
 
 from realised_vol import config, evaluate
+from realised_vol.daily import load_daily
 
 TARGET_VOL = 0.10
 LEVERAGE_CAP = 2.0
@@ -42,6 +43,7 @@ SPREADS = {
     "spxusd": {"to_2018": 0.25, "from_2019": 0.50},
 }
 COMPARED = ("M1", "M3", "M4", "M7")
+PERIODS = {"validation": "validation 2020–2023", "holdout": "holdout 2024–2026"}
 LABELS = {"M1": "Random walk", "M3": "EWMA", "M4": "GARCH(1,1)", "M7": "HAR, logs"}
 
 
@@ -122,11 +124,9 @@ def measures(
 
 
 def run(symbol: str, split: str = "validation", reps: int = 10_000):
-    daily = pd.read_parquet(
-        config.processed_dir() / "daily" / f"{symbol}.parquet",
-        columns=["date", "split", "close_price"],
+    daily = load_daily(
+        symbol, split == "holdout", columns=["date", "split", "close_price"]
     )
-    daily = daily.sort_values("date").reset_index(drop=True)
     sign = trend_sign(daily["close_price"])
     fc = pd.read_parquet(
         config.processed_dir() / "forecasts" / f"{symbol}_{split}.parquet"
@@ -170,20 +170,28 @@ def run(symbol: str, split: str = "validation", reps: int = 10_000):
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reps", type=int, default=10_000)
+    parser.add_argument(
+        "--split", default="validation", choices=["validation", "holdout"]
+    )
     parser.add_argument("symbols", nargs="*", default=[config.MAIN_SYMBOL, "spxusd"])
     args = parser.parse_args()
     out = config.processed_dir() / "voltarget"
+    if args.split != "validation":
+        out = out / args.split
     out.mkdir(parents=True, exist_ok=True)
     pd.set_option("display.width", 200)
     for symbol in args.symbols:
-        table, gain, rolling = run(symbol, reps=args.reps)
+        table, gain, rolling = run(symbol, split=args.split, reps=args.reps)
         table.to_csv(out / f"{symbol}_measures.csv")
         pd.Series(gain).to_csv(out / f"{symbol}_gain.csv")
         rolling.to_csv(out / f"{symbol}_rolling_vol.csv", index=False)
         fig_dir = config.REPO_ROOT / "reports" / "figures"
         fig_dir.mkdir(parents=True, exist_ok=True)
-        plot_rolling(rolling, symbol, fig_dir / f"voltarget_{symbol}.png")
-        print(f"\n=== {symbol} (validation), research only")
+        suffix = "" if args.split == "validation" else f"_{args.split}"
+        plot_rolling(
+            rolling, symbol, fig_dir / f"voltarget_{symbol}{suffix}.png", args.split
+        )
+        print(f"\n=== {symbol} ({args.split}), research only")
         print(table.round(4).to_string())
         print(
             "Gain (GARCH minus HAR mean squared tracking gap):",
@@ -192,7 +200,9 @@ def main() -> None:
     print(f"\nWritten to {out}")
 
 
-def plot_rolling(rolling: pd.DataFrame, symbol: str, path) -> None:
+def plot_rolling(
+    rolling: pd.DataFrame, symbol: str, path, split: str = "validation"
+) -> None:
     """Small multiples: each forecast's rolling 22-day volatility against 8–12%."""
     import matplotlib
 
@@ -221,7 +231,7 @@ def plot_rolling(rolling: pd.DataFrame, symbol: str, path) -> None:
     for ax in axes[:, 0]:
         ax.set_ylabel("22-day realised vol (%)", fontsize=9, color=text2)
     fig.suptitle(
-        f"Volatility targeting, {symbol.upper()}, validation 2020–2023 "
+        f"Volatility targeting, {symbol.upper()}, {PERIODS[split]} "
         "(research only). Target 10%, grey band 8–12%",
         fontsize=11,
         color=text,
