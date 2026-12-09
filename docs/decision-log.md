@@ -191,3 +191,21 @@ analysis.
   chosen, then frozen.
 - **Stage 1 gate:** the owner started stage 2 before answering the stage 1
   interview questions; they remain open, with the stage 0 ones.
+
+## D013 — Sampling interval and cash-session measure (2026-12-09, proposed; awaiting the owner's decision)
+
+- **Evidence:** signature plot on development data (`reports/figures/signature_plot.png`;
+  table in `docs/learning/02-realised-measures.md`, section 2.14). For the main
+  index, subsampled RV at 5 minutes is +0.3% above the 10–30 minute plateau
+  (1 minute: +2.9%); `spxusd` is +2.5% at 5 minutes and flattens near 10.
+- **Proposal:** Δ = 5 minutes, and **subsampled 5-minute RV** (average over the
+  five one-minute offsets) as the cash-session measure for every model and
+  target, for both indices. Bipower variation and semivariances on the
+  5-minute grid starting at 09:30.
+- **Why:** 5 minutes is the smallest interval at which the main index is flat,
+  in both halves of the period. Subsampling has the same bias with less noise.
+  The same Δ for both indices keeps the robustness check a true re-run of the
+  frozen pipeline; `spxusd`'s known +2.5% level excess is a constant shift that
+  affects every model's target alike.
+- **Alternatives:** 5-minute RV on one grid; 10-minute subsampled RV (removes
+  the `spxusd` excess but costs precision on the main index).

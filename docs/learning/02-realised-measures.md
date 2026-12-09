@@ -320,7 +320,7 @@ Only days with `target_ok` (decision D011) count as targets.
 
 ## 2.10 Where this goes in the code
 
-`src/realised_vol/estimators.py` (stage 2, my code): RV, BV with the jump split,
+`src/realised_vol/estimators.py` (stage 2; section 2.13 walks through it): RV, BV with the jump split,
 the semivariances and subsampled RV. Input: the lists of cash-session returns
 in the daily tables (`r_cash_1min`, `r_cash_5min`, `r_cash_10min`, stage 1.7).
 
@@ -405,3 +405,63 @@ positive-return variance, so a HAR model with the two parts separate (SHAR) can
 forecast better.
 
 </details>
+
+---
+
+## 2.13 How `estimators.py` works
+
+Each function takes one day's returns as a NumPy array.
+
+- **`realised_variance`**: `np.sum(r**2)`. An empty day gives NaN, because
+  "no data" is not the same as "no volatility" (which would be 0).
+- **`bipower_variation`**: `a = np.abs(r)`, then `a[1:] * a[:-1]`. That lines
+  up every return with the one before it: for returns $r_1, r_2, r_3$, `a[1:]`
+  is $|r_2|, |r_3|$ and `a[:-1]` is $|r_1|, |r_2|$, so the products are
+  $|r_2||r_1|$ and $|r_3||r_2|$. The sum is multiplied by `MU1**-2`, which is
+  $\pi/2$.
+- **`jump_split`**: $J = \max(\text{RV} - \text{BV}, 0)$ and $C = \text{RV} - J$.
+  When BV is above RV (it happens by chance on calm days), $J = 0$ and
+  $C = \text{RV}$.
+- **`semivariances`**: `r < 0` and `r > 0` are true/false masks; `squares[r < 0]`
+  keeps only the squares of the falling returns. Zero returns are in neither
+  mask, so the two parts add up to RV exactly.
+- **`aggregate_returns`**: builds the list of block **starts** (0, then the
+  offset, then every `delta` minutes after it) and calls `np.add.reduceat`,
+  which adds up the returns from each start to the next, and from the last
+  start to the end. For one-minute returns 1–6, `delta = 3`, `offset = 1`: the
+  starts are 0, 1, 4, so the blocks are [1], [2, 3, 4], [5, 6].
+- **`subsampled_rv`**: RV of the aggregated returns for each offset
+  0, 1, …, `delta − 1`, then the average.
+
+---
+
+## 2.14 What my data show: the signature plot
+
+Development data (2010–2019), normal-session days with a valid target: 2,252
+days for `nsxusd`, 2,134 for `spxusd`. Figure: `reports/figures/signature_plot.png`.
+
+Average realised variance at each interval, as the **excess over the flat part**
+of the plot (the average of the 10- to 30-minute values), in % of variance:
+
+| Interval (minutes) | 1 | 2 | 3 | 5 | 6 | 10 | 15 | 30 |
+|---|---|---|---|---|---|---|---|---|
+| `nsxusd`, subsampled | +2.9 | +1.4 | +1.0 | **+0.3** | +0.3 | 0.0 | −0.3 | +0.3 |
+| `nsxusd`, one grid | +2.7 | +1.4 | +1.5 | +0.4 | +1.4 | 0.0 | +0.4 | −0.5 |
+| `spxusd`, subsampled | +7.0 | +5.0 | +4.0 | **+2.5** | +2.0 | +0.7 | −0.1 | −0.3 |
+| `spxusd`, one grid | +6.8 | +5.0 | +4.5 | +2.2 | +3.5 | +0.3 | −0.1 | −1.4 |
+
+What it shows:
+
+- **Noise is there, but small.** At 1 minute, `nsxusd` realised variance is
+  about 3% too high; in volatility terms (the square root) that is about 1.3%,
+  13.28% against 13.11% a year.
+- **`nsxusd` is flat from 5 minutes.** From 5 minutes on, the subsampled values
+  stay within ±0.3% of the plateau, the same size as the wobble between the
+  coarser intervals. The same holds in both halves of the period (2010–14:
+  −0.1%; 2015–19: +0.6%).
+- **`spxusd` is noisier** and flattens only around 10 minutes (+2.5% at 5
+  minutes). Its quotes updated less often before 2018 (data note 3), and its
+  excess is larger in 2010–14 (+3.3%) than in 2015–19 (+1.7%).
+- **Subsampling helps.** The one-grid line wobbles by up to ±1.5% between
+  neighbouring intervals (for example 5 against 6 minutes); the subsampled line
+  is smooth. Same bias, less noise, as section 2.7 predicted.

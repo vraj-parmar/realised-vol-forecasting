@@ -1,16 +1,11 @@
 """Tests for the realised measures. Expected values were worked out by hand
 from the examples in docs/learning/02-realised-measures.md (in decimals).
-
-Until estimators.py is written, these are marked as expected failures
-(NotImplementedError only); any other error still fails.
 """
 
 import numpy as np
 import pytest
 
 from realised_vol import estimators as est
-
-pytestmark = pytest.mark.xfail(raises=NotImplementedError, strict=False)
 
 # Section 2.1 example: +0.4%, -0.3%, +0.5%, -0.6%, +0.2%, -0.2%
 SWINGS = np.array([0.004, -0.003, 0.005, -0.006, 0.002, -0.002])
@@ -137,3 +132,19 @@ def test_subsampled_rv_example():
 
 def test_subsampled_rv_delta_one_is_rv():
     assert est.subsampled_rv(SWINGS, 1) == pytest.approx(est.realised_variance(SWINGS))
+
+
+def test_aggregate_returns_always_sums_to_the_day():
+    rng = np.random.default_rng(3)
+    r1 = rng.normal(0, 1e-4, 390)
+    for delta in (2, 5, 7, 30):
+        for offset in range(delta):
+            agg = est.aggregate_returns(r1, delta, offset)
+            assert agg.sum() == pytest.approx(r1.sum(), abs=1e-15)
+
+
+def test_aggregate_returns_on_early_close_session():
+    r1 = np.ones(210) * 1e-4
+    got = est.aggregate_returns(r1, 13)  # 210 = 16 * 13 + 2
+    assert len(got) == 17
+    assert got[-1] == pytest.approx(2e-4)
