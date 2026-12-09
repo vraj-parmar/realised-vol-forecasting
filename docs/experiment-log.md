@@ -3,7 +3,7 @@
 Every variant tried is recorded here, including failures, so that the total
 number of trials is known when results are judged.
 
-**Trials so far: 2** (T1, the pre-registered validation comparison: nine models, three horizons, two indices; T2, the pre-registered volatility-targeting comparison). Pre-registered and frozen on 2026-12-09 (tag
+**Trials so far: 3** (T1, the pre-registered validation comparison: nine models, three horizons, two indices; T2, the pre-registered volatility-targeting comparison; T3, the single holdout run of both). Pre-registered and frozen on 2026-12-09 (tag
 `pre-registration`): models M1–M9 at horizons 1, 5 and 22 days on `nsxusd` and
 `spxusd`, plus the volatility-targeting comparison. Each run of these is logged
 below as it happens.
@@ -12,6 +12,7 @@ below as it happens.
 |---|---|---|---|---|---|
 | T1 | 2026-12-09 | validation | The pre-registered comparison: M1–M9, horizons 1, 5 and 22, `nsxusd` and `spxusd`, code at commit `fbcbdcc` (tag `pre-registration` for the rules) | HAR beats GARCH **not shown** at 1 day on `nsxusd`: M7 lowest mean QLIKE (0.257 vs GARCH 0.280, GJR 0.285) but not significant after Holm (p 0.088 and 0.40), and GJR stays in the 90% MCS. Details: `docs/validation-results.md` | continue (no adaptation; stage 5 as registered) |
 | T2 | 2026-12-09 | validation | The pre-registered volatility-targeting comparison (research only): forecasts M1, M3, M4 and M7 sizing the 16/64 trend rule, `nsxusd` and `spxusd`, code at commit `42e3773` | HAR does **not** improve targeting: GARCH has the smaller tracking gap (RMSE 2.05% vs 2.33% on `nsxusd`); gain interval includes zero on `nsxusd`, excludes it in GARCH's favour on `spxusd`. Details: `docs/validation-results.md` | continue to the holdout; no adaptation |
+| T3 | 2026-12-09 | holdout | The single holdout run of the frozen pipeline (2024-01-02 to 2026-11-13): M1–M9 at 1, 5 and 22 days and the volatility-targeting comparison, `nsxusd` and `spxusd`, code at commit `94b8d73` (tag `holdout-run`) | see `docs/holdout-results.md` | pending |
 
 ## Development sanity checks (not trials)
 

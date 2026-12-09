@@ -236,3 +236,10 @@ The owner signed `docs/pre-registration.md`. The commit is tagged
 success criteria or volatility-targeting rules is a numbered variant in
 `docs/experiment-log.md`, counted as an extra trial. No forecast had been
 produced or scored before this point.
+
+## D016 — Holdout run frozen (2026-12-09)
+
+The owner started stage 6. The pipeline is frozen at the commit tagged
+`holdout-run`; the only change since the validation run is the plumbing that
+reads the holdout files (commit `94b8d73`), with no change to any method. The
+holdout is run once, and its results are reported whatever they show.
