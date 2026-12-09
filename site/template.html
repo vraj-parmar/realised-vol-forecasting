@@ -600,14 +600,71 @@ details.q div { color: var(--text-2); margin-top: 8px; font-size: 14px; }
   <div class="card" id="decision-list"></div>
 </section>
 
+<!-- ======================================================= VOLATILITY FIELD -->
+<section class="view" id="field" data-title="Volatility field">
+  <div class="eyebrow">Beyond this project · Note 7</div>
+  <h1>Implied volatility, the VIX and how volatility is traded</h1>
+  <p class="lede">This project forecasts volatility from past prices. Most of the volatility business prices it from options and trades it directly. The charts below are computed live from the formulas, not from market data.</p>
+
+  <div class="grid g2">
+    <div class="card">
+      <h3>An option is a bet on volatility</h3>
+      <div class="formula">C = S·N(d<sub>1</sub>) − K e<sup>−rT</sup> N(d<sub>2</sub>)</div>
+      <div class="card-sub">Black–Scholes price of an at-the-money call (S = K = 100, r = 0) against volatility. Read it backwards: the volatility that reproduces the market price is the <b>implied volatility</b>.</div>
+      <div class="pills tight" data-group="bs" style="margin-bottom:6px"><button class="pill on" data-v="0.0833">1 month</button><button class="pill" data-v="0.25">3 months</button><button class="pill" data-v="1">1 year</button></div>
+      <div class="chart" id="ch-bs"></div>
+    </div>
+    <div class="card">
+      <h3>Gamma scalping: realised against implied</h3>
+      <div class="formula">P&amp;L ≈ ½ Γ S² (σ<sub>realised</sub>² − σ<sub>implied</sub>²) Δt</div>
+      <div class="card-sub">One day's profit of a delta-hedged one-month at-the-money call bought at 20% implied volatility, against the volatility realised that day. It pays when realised beats implied, which is why realised forecasts matter to a desk.</div>
+      <div class="chart" id="ch-gamma"></div>
+    </div>
+  </div>
+
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card">
+      <h3>Variance swaps are convex in volatility</h3>
+      <div class="formula">payoff = N<sub>var</sub> × (σ<sub>realised</sub>² − K<sub>var</sub>)</div>
+      <div class="card-sub">Strike 20, vega notional £10,000. The variance swap gains more on a rise than it loses on an equal fall; a volatility swap is linear.</div>
+      <div class="legend" id="lg-swap"></div>
+      <div class="chart" id="ch-swap"></div>
+    </div>
+    <div class="card">
+      <h3>Reading the VIX</h3>
+      <div class="card-sub">A model-free 30-day implied volatility of the S&amp;P 500, built from out-of-the-money options weighted by 1/K², the same strip that replicates a variance swap.</div>
+      <table>
+        <tr><th>VIX</th><th class="num">Daily move</th><th class="num">Monthly vol</th><th>Typical regime</th></tr>
+        <tr><td>12</td><td class="num">0.76%</td><td class="num">3.5%</td><td class="muted">very calm</td></tr>
+        <tr><td>20</td><td class="num">1.26%</td><td class="num">5.8%</td><td class="muted">around the long-run average</td></tr>
+        <tr><td>30</td><td class="num">1.89%</td><td class="num">8.7%</td><td class="muted">stressed</td></tr>
+        <tr><td>50+</td><td class="num">3.15%+</td><td class="num">14%+</td><td class="muted">crisis (2008, March 2020)</td></tr>
+      </table>
+      <p class="small muted">Daily move = VIX / √252; monthly volatility = √(VIX² / 12).</p>
+    </div>
+  </div>
+
+  <h2>Four ideas to know for interviews</h2>
+  <div class="grid g2">
+    <div class="card"><h3>The volatility surface</h3><p class="small muted">Implied volatility by strike and expiry. Equity indices show a <b>skew</b>: low-strike puts are dearer, because investors pay for crash protection and volatility rises when prices fall. The <b>term structure</b> usually slopes up, and inverts in crises.</p></div>
+    <div class="card"><h3>The variance risk premium</h3><p class="small muted">Implied variance is usually above the variance later realised. Buyers pay for insurance against volatility spikes in crashes; sellers are paid for bearing sudden losses. Implied minus a realised forecast, like this project's, estimates it.</p></div>
+    <div class="card"><h3>What a volatility desk does</h3><p class="small muted">Makes markets in options and variance products, delta-hedges so the remaining risk is mostly volatility, gamma-scalps, trades relative value across the surface (skew, term structure, dispersion), and manages vega and gamma.</p></div>
+    <div class="card"><h3>Beyond GARCH</h3><p class="small muted"><b>Heston</b>: variance mean-reverts with its own noise, and negative price–variance correlation creates the skew. <b>Rough volatility</b>: log-volatility moves like fractional Brownian motion with a Hurst exponent near 0.1, linking to the long memory HAR approximates.</p></div>
+  </div>
+</section>
+
 <!-- ======================================================= LEARNING -->
 <section class="view" id="learning" data-title="Learning notes">
   <div class="eyebrow">Study notes</div>
   <h1>The ideas behind the project</h1>
-  <p class="lede">Ten notes in <code>docs/learning/</code>, written from the basics up: the idea in plain words, a small example, the maths, then the finer points. Each ends with interview questions.</p>
+  <p class="lede">Thirteen notes in <code>docs/learning/</code>, written from the basics up: the idea in plain words, a small example, the maths, then the finer points. Each ends with interview questions.</p>
   <div class="grid g2" id="notes"></div>
-  <h2>Interview practice</h2>
-  <p class="muted">Try each one aloud before opening the answer.</p>
+  <h2>Interview drill</h2>
+  <p class="muted">Every question from every note, <span id="q-count"></span>. Try each one aloud before opening the answer.</p>
+  <div class="controls" style="margin-bottom:10px">
+    <div class="pills tight" id="q-filter"></div>
+    <button class="pill" id="q-toggle">Open all answers</button>
+  </div>
   <div id="questions"></div>
 </section>
 
@@ -872,8 +929,9 @@ const ICONS = {
   decisions: '<path d="M6 3v12M18 9v12M6 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM18 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM6 15c0-4 12-2 12-6"/>',
   learning: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5z"/><path d="M4 19a2 2 0 0 1 2-2h13"/>',
   reproduce: '<path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/>',
+  field: '<path d="M3 12c3-8 6-8 9 0s6 8 9 0"/>',
 };
-const GROUPS = [["Project", ["overview"]], ["Method", ["data", "measures", "models", "evaluation"]], ["Findings", ["results", "voltarget"]], ["Reference", ["decisions", "learning", "reproduce"]]];
+const GROUPS = [["Project", ["overview"]], ["Method", ["data", "measures", "models", "evaluation"]], ["Findings", ["results", "voltarget"]], ["Reference", ["field", "decisions", "learning", "reproduce"]]];
 function buildNav() {
   $("#nav").innerHTML = GROUPS.map(([g, ids]) => `<div class="nav-label">${g}</div>` + ids.map(id =>
     `<a href="#${id}" data-id="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[id]}</svg>${$("#" + id).dataset.title}</a>`).join("")).join("");
@@ -1101,27 +1159,60 @@ const NOTES = [
   ["03-garch.md", "3 · GARCH", "EWMA, ARCH and GARCH", ["Persistence, long-run level, half-life", "Multi-step forecasts; GJR for bad news", "Quasi-maximum likelihood"]],
   ["04-har.md", "4 · HAR", "The heterogeneous market hypothesis", ["Daily, weekly, monthly averages", "OLS, Newey–West, logs and bias correction", "HAR-CJ and SHAR"]],
   ["05-forecast-evaluation.md", "5 · Evaluation", "Telling a real difference from luck", ["QLIKE and MSE; robustness", "Diebold–Mariano, Model Confidence Set", "Block bootstrap, data snooping"]],
+  ["06-using-forecasts.md", "6 · Using forecasts", "Volatility targeting, risk parity, VaR and ES", ["Sizing to a risk target", "VaR, expected shortfall and backtesting", "Why the forecast's level matters"]],
+  ["07-wider-field.md", "7 · Wider field", "Implied volatility, the VIX and volatility trading", ["Black–Scholes, Greeks, the surface", "VIX, variance risk premium, variance swaps", "Desks, gamma scalping, Heston, rough vol"]],
+  ["08-reading-list.md", "8 · Reading list", "The papers behind every method", ["Conditional volatility and realised measures", "HAR, evaluation, volatility management", "Implied volatility and the wider field"]],
   ["data-1-time-zones.md", "Data 1", "Time zones and the file clock", ["UTC, summer time, mismatch weeks", "Non-existent and ambiguous times", "Testing a vendor's clock"]],
   ["data-2-trading-days.md", "Data 2", "Trading days, holidays and early closes", ["Overnight plus cash session", "NYSE rules and Easter", "Checking a calendar against data"]],
   ["data-3-coverage.md", "Data 3", "Missing data and the usable-day rule", ["Skipping vs bridging gaps", "Outages vs unchanged prices", "Fixing the rule in advance"]],
   ["data-4-sampling-grids.md", "Data 4", "Sampling grids and previous-tick prices", ["When a bar's price is known", "Why interpolation is look-ahead", "Staleness bookkeeping"]],
   ["data-5-ticks-bid-mid.md", "Data 5", "Bid against mid", ["How the bars were built", "When the bid adds noise", "What the check cannot see"]],
 ];
-const QUESTIONS = [
-  ["Why can volatility be forecast when returns cannot?", "Volatility clusters: the direction of tomorrow's move is close to a coin toss, but the size of moves persists, so squared returns are strongly autocorrelated."],
-  ["Why use realised variance instead of the squared daily return?", "The squared return is unbiased but has about 141% relative error; 78 five-minute returns cut that to about 16%."],
-  ["What does a volatility signature plot show?", "Average realised variance against sampling interval. Noise inflates RV at short intervals; choose the smallest interval where the plot is flat, on in-sample data."],
-  ["Why does HAR mimic long memory with only four parameters?", "Overlapping daily, weekly and monthly averages give past days stepped weights that fall fast then slowly, approximating hyperbolic decay."],
-  ["Why is QLIKE the primary loss?", "It is robust to proxy noise, depends only on the ratio of target to forecast, and penalises under-forecasting more, which suits risk management."],
-  ["Why does Diebold–Mariano need a long-run variance?", "Loss differences are autocorrelated (volatile weeks, overlapping targets), so a plain standard error would be too small."],
-  ["Here HAR scored better on QLIKE but GARCH targeted volatility better. How?", "QLIKE rewards timing and shape; targeting rewards the right average level. HAR's average forecast ran below the target, so its positions were too large."],
-  ["Why pre-register and use the holdout once?", "Choosing models, criteria or periods after seeing results lets chance look like skill; a single frozen holdout run is an honest final test."],
-];
 RENDER.learning = () => {
   $("#notes").innerHTML = NOTES.map(([f, tag, t, pts]) => `<div class="card note-card"><span class="tag">${tag}</span><h3 style="margin:0">${t}</h3><ul>${pts.map(p => `<li>${p}</li>`).join("")}</ul><a class="small" href="../docs/learning/${f}">Open the note →</a></div>`).join("");
-  $("#questions").innerHTML = QUESTIONS.map(([q, a]) => `<details class="q"><summary>${q}</summary><div>${a}</div></details>`).join("");
+  if (!rendered.has("learning")) {
+    rendered.add("learning");
+    const notes = ["All", ...new Set(D.drill.map(q => q.note))];
+    $("#q-filter").innerHTML = notes.map((n, i) => `<button class="pill ${i ? "" : "on"}" data-v="${n}">${n}<span class="n">${n === "All" ? D.drill.length : D.drill.filter(q => q.note === n).length}</span></button>`).join("");
+    $$("#q-filter .pill").forEach(b => b.addEventListener("click", () => { $$("#q-filter .pill").forEach(x => x.classList.toggle("on", x === b)); drawDrill(); }));
+    $("#q-toggle").addEventListener("click", () => {
+      const open = $("#q-toggle").textContent.startsWith("Open");
+      $$("#questions details").forEach(d => d.open = open);
+      $("#q-toggle").textContent = open ? "Close all answers" : "Open all answers";
+    });
+  }
+  drawDrill();
 };
+function drawDrill() {
+  const pick = $("#q-filter .pill.on").dataset.v;
+  const qs = D.drill.filter(q => pick === "All" || q.note === pick);
+  $("#q-count").textContent = `${D.drill.length} questions in all`;
+  $("#q-toggle").textContent = "Open all answers";
+  $("#questions").innerHTML = qs.map(q => `<details class="q"><summary>${q.q} <span class="muted small">· ${q.note}</span></summary><div>${q.a}</div></details>`).join("");
+}
 RENDER.reproduce = () => {};
+
+function ncdf(x) { const t = 1 / (1 + 0.2316419 * Math.abs(x)), d = 0.3989423 * Math.exp(-x * x / 2);
+  const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - p : p; }
+function bsCall(S, K, T, sig) { const d1 = (Math.log(S / K) + sig * sig / 2 * T) / (sig * Math.sqrt(T)), d2 = d1 - sig * Math.sqrt(T); return S * ncdf(d1) - K * ncdf(d2); }
+RENDER.field = () => {
+  if (!rendered.has("field")) { rendered.add("field"); pills("bs", () => RENDER.field()); }
+  const T = +val("bs"), vols = Array.from({length: 56}, (_, i) => 5 + i);
+  lineChart($("#ch-bs"), {x: vols, xType: "num", xTicks: [5, 10, 20, 30, 40, 50, 60], height: 240,
+    series: [{name: "Call price", color: "--c1", values: vols.map(v => +bsCall(100, 100, T, v / 100).toFixed(3))}],
+    yMin: 0, yFmt: v => v, tipFmt: v => v.toFixed(2), xFmt: v => `implied vol ${v}%`, xLabel: "Volatility (%)"});
+  const S = 100, Tm = 1 / 12, si = 0.2, d1 = (si * si / 2 * Tm) / (si * Math.sqrt(Tm));
+  const gamma = Math.exp(-d1 * d1 / 2) / Math.sqrt(2 * Math.PI) / (S * si * Math.sqrt(Tm));
+  const rv = Array.from({length: 51}, (_, i) => 5 + i);
+  lineChart($("#ch-gamma"), {x: rv, xType: "num", xTicks: [5, 10, 20, 30, 40, 50], height: 240, refLine: 0,
+    series: [{name: "One day's P&L per option", color: "--c3", values: rv.map(v => +(0.5 * gamma * S * S * ((v / 100) ** 2 - si * si) / 252).toFixed(4))}],
+    yFmt: v => v.toFixed(2), tipFmt: v => v.toFixed(3), xFmt: v => `realised vol ${v}%`, xLabel: "Realised volatility that day (%)"});
+  const sv = Array.from({length: 31}, (_, i) => 5 + i);
+  lineChart($("#ch-swap"), {x: sv, xType: "num", xTicks: [5, 10, 15, 20, 25, 30, 35], height: 240, refLine: 0,
+    series: [{name: "Variance swap", color: "--c1", values: sv.map(v => 250 * (v * v - 400))}, {name: "Volatility swap", color: "--c2", values: sv.map(v => 10000 * (v - 20)), dash: true}],
+    yFmt: v => "£" + (v / 1000).toFixed(0) + "k", tipFmt: v => "£" + Math.round(v).toLocaleString("en-GB"), xFmt: v => `realised vol ${v}`, xLabel: "Realised volatility"});
+  legend("#lg-swap", [["Variance swap", "--c1"], ["Volatility swap", "--c2", true]]);
+};
 
 /* ================================================================ boot */
 function setTheme(t) {

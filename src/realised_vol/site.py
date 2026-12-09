@@ -329,6 +329,103 @@ def voltarget_section() -> dict:
     return out
 
 
+# --------------------------------------------------------------------------
+# Interview drill: every question and answer from the learning notes
+# --------------------------------------------------------------------------
+
+# Plain replacements, applied in order (longer commands first).
+_TEX = [
+    ("\\tfrac{1}{2}", "½"),
+    ("\\frac{1}{2}", "½"),
+    ("\\left(", "("),
+    ("\\right)", ")"),
+    ("\\hat\\sigma", "σ̂"),
+    ("\\sigma", "σ"),
+    ("\\omega", "ω"),
+    ("\\theta", "θ"),
+    ("\\kappa", "κ"),
+    ("\\rho", "ρ"),
+    ("\\xi", "ξ"),
+    ("\\Gamma", "Γ"),
+    ("\\alpha", "α"),
+    ("\\beta", "β"),
+    ("\\gamma", "γ"),
+    ("\\varepsilon", "ε"),
+    ("\\lambda", "λ"),
+    ("\\mu", "μ"),
+    ("\\pi", "π"),
+    ("\\approx", "≈"),
+    ("\\times", "×"),
+    ("\\lt", "&lt;"),
+    ("\\gt", "&gt;"),
+    ("\\sqrt", "√"),
+    ("\\ln", "ln"),
+    ("\\exp", "exp"),
+    ("\\cdot", "·"),
+    ("\\mathbb{E}", "E"),
+]
+
+
+def _plain(text: str) -> str:
+    """Turn the notes' simple LaTeX into readable HTML text for the site."""
+    import re
+
+    def conv(m: re.Match) -> str:
+        x = m.group(1)
+        x = re.sub(r"\\text\{([^}]*)\}", r"\1", x)
+        for old, new in _TEX:
+            x = x.replace(old, new)
+        x = x.replace("^2", "²").replace("^{2}", "²")
+        x = re.sub(r"\^\{([^}]*)\}", r"^\1", x)
+        x = re.sub(r"_\{([^}]*)\}", r"<sub>\1</sub>", x)
+        x = re.sub(r"_([A-Za-z0-9])", r"<sub>\1</sub>", x)
+        x = x.replace("{", "").replace("}", "").replace("\\", "")
+        return x
+
+    text = re.sub(r"\$([^$]+)\$", conv, text)
+    return re.sub(r"\*\*(.+?)\*\*", r"\1", text)
+
+
+NOTE_FILES = [
+    ("01-basics.md", "Basics"),
+    ("02-realised-measures.md", "Realised measures"),
+    ("03-garch.md", "GARCH"),
+    ("04-har.md", "HAR"),
+    ("05-forecast-evaluation.md", "Evaluation"),
+    ("06-using-forecasts.md", "Using forecasts"),
+    ("07-wider-field.md", "Wider field"),
+    ("08-reading-list.md", "Reading list"),
+    ("data-1-time-zones.md", "Time zones"),
+    ("data-2-trading-days.md", "Trading days"),
+    ("data-3-coverage.md", "Coverage"),
+    ("data-4-sampling-grids.md", "Grids"),
+    ("data-5-ticks-bid-mid.md", "Ticks"),
+]
+
+
+def drill_section() -> list[dict]:
+    import re
+
+    out = []
+    folder = config.REPO_ROOT / "docs" / "learning"
+    for name, label in NOTE_FILES:
+        text = (folder / name).read_text()
+        pattern = (
+            r"\*\*Q\d+\.\*\*\s*(.+?)\n\n<details><summary>Answer</summary>\n\n"
+            r"(.+?)\n\n</details>"
+        )
+        for q, a in re.findall(pattern, text, flags=re.S):
+            out.append(
+                {
+                    "note": label,
+                    "file": name,
+                    "q": _plain(" ".join(q.split())),
+                    "a": _plain(" ".join(a.split())),
+                }
+            )
+    return out
+
+
 def build() -> dict:
     return _clean(
         {
@@ -338,6 +435,7 @@ def build() -> dict:
             "models": models_section(),
             "results": results_section(),
             "voltarget": voltarget_section(),
+            "drill": drill_section(),
         }
     )
 

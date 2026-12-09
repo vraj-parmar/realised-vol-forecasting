@@ -9,9 +9,9 @@ code, and interview questions.
 3. [Conditional volatility models (EWMA, ARCH and GARCH)](03-garch.md)
 4. [HAR](04-har.md)
 5. [Forecast evaluation](05-forecast-evaluation.md)
-6. Using volatility forecasts
-7. The wider volatility field
-8. Reading list
+6. [Using volatility forecasts](06-using-forecasts.md)
+7. [The wider volatility field](07-wider-field.md)
+8. [Reading list](08-reading-list.md)
 
 Data notes:
 
