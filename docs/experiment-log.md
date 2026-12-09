@@ -3,13 +3,14 @@
 Every variant tried is recorded here, including failures, so that the total
 number of trials is known when results are judged.
 
-**Trials so far: 0.** Pre-registered and frozen on 2026-12-09 (tag
+**Trials so far: 1** (T1, the pre-registered validation comparison: nine models, three horizons, two indices). Pre-registered and frozen on 2026-12-09 (tag
 `pre-registration`): models M1–M9 at horizons 1, 5 and 22 days on `nsxusd` and
 `spxusd`, plus the volatility-targeting comparison. Each run of these is logged
 below as it happens.
 
 | ID | Date | Split | What was tried | Result | Decision (continue / adapt / abandon) |
 |---|---|---|---|---|---|
+| T1 | 2026-12-09 | validation | The pre-registered comparison: M1–M9, horizons 1, 5 and 22, `nsxusd` and `spxusd`, code at commit `fbcbdcc` (tag `pre-registration` for the rules) | see below | see below |
 
 ## Development sanity checks (not trials)
 
