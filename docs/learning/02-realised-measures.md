@@ -262,8 +262,22 @@ where $\text{RV}^{(k)}_t$ is RV on the grid shifted by $k$ minutes and $K = 5$.
 
 The shifted grids do not line up exactly with the 09:30 open and the close: a
 grid starting at 09:32 has a first return from 09:32 and a last one ending
-before 16:00. The edges have to be handled, for example by adding the partial
-returns at each end. This is a detail to settle when writing the estimator.
+before 16:00. The rule used here (`aggregate_returns` in the code): always cover
+the whole session, so a shifted grid has a **shorter first block** from 09:30
+to the first cut, and a **shorter last block** up to the close. Every offset
+grid then adds up to the same day's return, and none of the day is left out.
+
+Example with six one-minute returns 1, 2, 3, 4, 5, 6 (in units of 0.1%), using
+3-minute blocks instead of 5 to keep it short:
+
+| Offset | Blocks | Returns | RV (units squared) |
+|---|---|---|---|
+| 0 | [1, 2, 3], [4, 5, 6] | 6, 15 | 261 |
+| 1 | [1], [2, 3, 4], [5, 6] | 1, 9, 11 | 203 |
+| 2 | [1, 2], [3, 4, 5], [6] | 3, 12, 6 | 189 |
+
+Subsampled RV = (261 + 203 + 189) / 3, about 217.7. The three grids disagree a
+lot; averaging them gives a steadier number.
 
 ---
 

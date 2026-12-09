@@ -173,3 +173,21 @@ analysis.
 - **Rejected alternative:** the usable flag alone, accepting stale overnight
   returns on those days.
 - Coded as the `target_ok` column of the daily tables.
+
+## D012 — Stage 2 set-up (2026-12-09)
+
+- **Estimators** (owner's code, `src/realised_vol/estimators.py`): RV, BV with
+  the jump split, semivariances, and subsampled RV, each on one day's array of
+  cash-session log returns. Coarser returns are built by adding up one-minute
+  returns in blocks; shifted grids keep a shorter first and last block so the
+  whole session is always covered.
+- **Signature plot** (`src/realised_vol/signature.py`): development split only,
+  `target_ok` normal-session days, intervals 1, 2, 3, 5, 6, 10, 13, 15, 26 and
+  30 minutes (the divisors of 390 up to 30). Early-close days are left out of
+  this plot because most intervals do not divide 210 minutes.
+- **Rule for choosing the interval** (from the brief, fixed before the plot is
+  drawn): the smallest interval at which the plot has flattened, judged on the
+  main index (`nsxusd`) and checked on `spxusd`. Logged as its own decision once
+  chosen, then frozen.
+- **Stage 1 gate:** the owner started stage 2 before answering the stage 1
+  interview questions; they remain open, with the stage 0 ones.
