@@ -1,0 +1,1145 @@
+<!doctype html>
+<html lang="en-GB" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Realised Volatility Forecasting</title>
+<meta name="description" content="HAR against GARCH on equity index CFDs: data pipeline, realised measures, pre-registered forecast comparison and volatility targeting.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #fbfbfa; --bg-2: #f3f3f1; --panel: #ffffff; --panel-2: #f7f7f5;
+  --line: #e6e5e1; --line-2: #d9d8d3;
+  --text: #1b1b19; --text-2: #5f5e59; --text-3: #8b8a84;
+  --accent: #2563eb; --accent-soft: rgba(37, 99, 235, .10);
+  --good: #0e8a3a; --good-soft: rgba(14, 138, 58, .12);
+  --bad: #c2410c; --bad-soft: rgba(194, 65, 12, .12);
+  --c1: #257de0; --c2: #f47230; --c3: #00b894; --c4: #f2a600; --cn: #a3a29c;
+  --grid: #ecebe7; --axis: #8b8a84; --band: rgba(37, 125, 224, .08);
+  --shade: rgba(0, 0, 0, .035);
+  --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.04);
+  --radius: 14px;
+}
+:root[data-theme="dark"] {
+  --bg: #1a1a19; --bg-2: #1e1e1b; --panel: #222220; --panel-2: #262624;
+  --line: #2f2f2c; --line-2: #3a3a36;
+  --text: #eeeeec; --text-2: #b0afa9; --text-3: #85847e;
+  --accent: #5b9cf5; --accent-soft: rgba(91, 156, 245, .13);
+  --good: #3fbf6a; --good-soft: rgba(63, 191, 106, .14);
+  --bad: #f0864f; --bad-soft: rgba(240, 134, 79, .14);
+  --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05; --cn: #77766f;
+  --grid: #2c2c29; --axis: #85847e; --band: rgba(51, 140, 237, .10);
+  --shade: rgba(255, 255, 255, .03);
+  --shadow: 0 1px 2px rgba(0,0,0,.3);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--text);
+  font: 15px/1.6 Onest, system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code, .mono { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .86em; }
+code { background: var(--panel-2); border: 1px solid var(--line); padding: 1px 6px; border-radius: 6px; }
+
+/* ---------- layout ---------- */
+.app { display: grid; grid-template-columns: 248px 1fr; min-height: 100vh; }
+.side {
+  position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  border-right: 1px solid var(--line); background: var(--bg-2);
+  padding: 16px 12px; display: flex; flex-direction: column; gap: 4px;
+}
+.brand { display: flex; align-items: center; gap: 10px; padding: 6px 8px 14px; }
+.brand-mark {
+  width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--c1), var(--c3)); color: #fff;
+}
+.brand-name { font-weight: 600; font-size: 14px; line-height: 1.2; }
+.brand-sub { color: var(--text-3); font-size: 12px; }
+.nav-label { color: var(--text-3); font-size: 11.5px; font-weight: 500; letter-spacing: .04em;
+  text-transform: uppercase; padding: 14px 10px 6px; }
+.nav a {
+  display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 9px;
+  color: var(--text-2); font-size: 14px; font-weight: 500;
+}
+.nav a:hover { background: var(--panel-2); color: var(--text); text-decoration: none; }
+.nav a.active { background: var(--panel); color: var(--text); box-shadow: var(--shadow);
+  border: 1px solid var(--line); padding: 6px 9px; }
+.nav svg { width: 17px; height: 17px; flex: none; opacity: .85; }
+.side-foot { margin-top: auto; padding: 14px 10px 4px; color: var(--text-3); font-size: 12px; }
+
+.main { min-width: 0; }
+.top {
+  position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px;
+  padding: 12px 32px; border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(10px);
+}
+.crumb { color: var(--text-3); font-size: 13.5px; display: flex; gap: 8px; align-items: center; }
+.crumb b { color: var(--text); font-weight: 500; }
+.top-actions { margin-left: auto; display: flex; gap: 8px; }
+.icon-btn {
+  width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--text-2); display: grid; place-items: center; cursor: pointer;
+}
+.icon-btn:hover { color: var(--text); border-color: var(--line-2); }
+.icon-btn svg { width: 16px; height: 16px; }
+.menu-btn { display: none; }
+
+.page { max-width: 1120px; margin: 0 auto; padding: 36px 32px 80px; }
+section.view { display: none; }
+section.view.active { display: block; animation: fade .25s ease; }
+@keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+h1 { font-size: 34px; line-height: 1.15; font-weight: 600; letter-spacing: -.02em; margin: 0 0 10px; }
+h2 { font-size: 22px; font-weight: 600; letter-spacing: -.01em; margin: 40px 0 6px; }
+h3 { font-size: 16px; font-weight: 600; margin: 0 0 6px; }
+.lede { color: var(--text-2); font-size: 16.5px; max-width: 760px; margin: 0 0 22px; }
+.muted { color: var(--text-2); }
+.small { font-size: 13px; }
+.eyebrow { color: var(--accent); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+p { max-width: 780px; }
+
+/* ---------- components ---------- */
+.card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 20px 22px; box-shadow: var(--shadow);
+}
+.card + .card { margin-top: 16px; }
+.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.card-sub { color: var(--text-3); font-size: 13px; margin: 2px 0 12px; }
+.grid { display: grid; gap: 16px; }
+.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tile { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+.tile .k { color: var(--text-3); font-size: 12.5px; }
+.tile .v { font-size: 28px; font-weight: 600; letter-spacing: -.02em; line-height: 1.2; margin-top: 4px; }
+.tile .d { color: var(--text-2); font-size: 13px; margin-top: 2px; }
+
+.pills { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 18px; }
+.pills.tight { margin: 0; }
+.pill {
+  border: 1px solid var(--line); background: var(--panel); color: var(--text-2);
+  border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer;
+}
+.pill:hover { color: var(--text); border-color: var(--line-2); }
+.pill.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+.pill .n { opacity: .6; margin-left: 6px; font-weight: 400; }
+.controls { display: flex; gap: 22px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
+.controls .lbl { color: var(--text-3); font-size: 12px; margin-right: 8px; }
+.subview { display: none; }
+.subview.on { display: block; }
+
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+  font-size: 12.5px; font-weight: 600; }
+.badge.good { background: var(--good-soft); color: var(--good); }
+.badge.bad { background: var(--bad-soft); color: var(--bad); }
+.badge.neutral { background: var(--panel-2); color: var(--text-2); border: 1px solid var(--line); }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--text-3); font-weight: 500; font-size: 12.5px; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr.hl td { background: var(--accent-soft); }
+.tbl-wrap { overflow-x: auto; }
+
+.formula {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-size: 18px;
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px;
+  padding: 12px 16px; margin: 10px 0; overflow-x: auto; white-space: nowrap;
+}
+.formula i { font-style: italic; }
+.callout { border-left: 3px solid var(--accent); background: var(--accent-soft);
+  padding: 12px 16px; border-radius: 0 10px 10px 0; margin: 14px 0; max-width: 820px; }
+.callout.warn { border-color: var(--bad); background: var(--bad-soft); }
+.callout.ok { border-color: var(--good); background: var(--good-soft); }
+
+.chart { width: 100%; position: relative; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart text { fill: var(--axis); font-size: 11.5px; font-family: Onest, system-ui, sans-serif; }
+.chart .lab { fill: var(--text-2); font-size: 12px; font-weight: 500; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-2); margin: 4px 0 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.legend i.sq { width: 10px; height: 10px; border-radius: 3px; }
+.tip {
+  position: fixed; pointer-events: none; z-index: 50; background: var(--panel); color: var(--text);
+  border: 1px solid var(--line-2); border-radius: 10px; padding: 8px 10px; font-size: 12.5px;
+  box-shadow: 0 6px 24px rgba(0,0,0,.18); opacity: 0; transition: opacity .08s; min-width: 120px;
+}
+.tip b { font-weight: 600; }
+.tip .row { display: flex; justify-content: space-between; gap: 14px; }
+.tip .row span:first-child { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); }
+
+.steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.step { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; position: relative; }
+.step .n { color: var(--accent); font-size: 12px; font-weight: 600; }
+.step b { display: block; font-size: 14px; margin: 2px 0; }
+.step span { color: var(--text-2); font-size: 12.5px; }
+
+.timeline { position: relative; margin-top: 8px; }
+.split-bar { display: flex; height: 38px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+.split-bar div { display: flex; align-items: center; padding: 0 12px; font-size: 12.5px; font-weight: 600; color: #fff; white-space: nowrap; }
+
+.decision { display: grid; grid-template-columns: 74px 1fr; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+.decision:last-child { border-bottom: 0; }
+.decision .id { font-family: "JetBrains Mono", monospace; font-size: 13px; color: var(--accent); font-weight: 500; padding-top: 2px; }
+.decision h3 { margin-bottom: 4px; }
+.decision .meta { color: var(--text-3); font-size: 12.5px; margin-bottom: 8px; }
+.choice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+.choice > div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--panel-2); font-size: 13.5px; }
+.choice .t { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+.choice .yes .t { color: var(--good); }
+.choice .no .t { color: var(--bad); }
+.choice ul { margin: 0; padding-left: 18px; }
+
+details.q { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; background: var(--panel); margin: 8px 0; }
+details.q summary { cursor: pointer; font-weight: 500; list-style: none; }
+details.q summary::before { content: "+"; color: var(--accent); font-weight: 600; margin-right: 8px; }
+details.q[open] summary::before { content: "−"; }
+details.q div { color: var(--text-2); margin-top: 8px; font-size: 14px; }
+
+.check { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px dashed var(--line); }
+.check:last-child { border-bottom: 0; }
+.mark { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 13px; font-weight: 700; }
+.mark.y { background: var(--good-soft); color: var(--good); }
+.mark.n { background: var(--bad-soft); color: var(--bad); }
+
+.note-card { display: flex; flex-direction: column; gap: 6px; }
+.note-card .tag { color: var(--text-3); font-size: 12px; }
+.note-card ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-2); font-size: 13.5px; }
+
+@media (max-width: 980px) {
+  .app { grid-template-columns: 1fr; }
+  .side { position: fixed; z-index: 20; width: 260px; transform: translateX(-100%); transition: transform .2s; }
+  .side.open { transform: none; box-shadow: 0 0 40px rgba(0,0,0,.3); }
+  .menu-btn { display: grid; }
+  .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g3, .g2 { grid-template-columns: 1fr; }
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .page { padding: 24px 16px 60px; }
+  .top { padding: 10px 16px; }
+  .choice { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side">
+    <div class="brand">
+      <div class="brand-mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 17l5-6 4 3 4-7 5 9"/></svg></div>
+      <div><div class="brand-name">Realised Volatility</div><div class="brand-sub">HAR against GARCH</div></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot">Research project · British English<br><span id="built"></span></div>
+  </aside>
+
+  <div class="main">
+    <header class="top">
+      <button class="icon-btn menu-btn" id="menu" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <div class="crumb"><span>realised-vol-forecasting</span><span>/</span><b id="crumb">Overview</b></div>
+      <div class="top-actions">
+        <button class="icon-btn" id="theme" aria-label="Toggle colour theme" title="Toggle colour theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg></button>
+      </div>
+    </header>
+
+    <div class="page" id="page">
+
+<!-- ======================================================= OVERVIEW -->
+<section class="view" id="overview" data-title="Overview">
+  <div class="eyebrow">Quantitative research project</div>
+  <h1>Does intraday data forecast index volatility better than GARCH?</h1>
+  <p class="lede">A complete, pre-registered study on Nasdaq-100 and S&amp;P 500 index CFDs, 2010 to 2026: a data pipeline built from raw minute bars, realised measures of daily variance, nine forecasting models compared out of sample, and a volatility-targeting test of what the forecasts are worth.</p>
+
+  <div class="grid g4" id="ov-tiles"></div>
+
+  <h2>The answer in four findings</h2>
+  <div class="grid g2" style="margin-top:12px">
+    <div class="card"><span class="badge good">Supported</span><h3 style="margin-top:10px">HAR beats naive forecasts and usually beats GARCH(1,1)</h3><p class="muted small">Log HAR has about 8% lower QLIKE loss than GARCH(1,1) in validation, and the gap is significant on both indices in the holdout.</p></div>
+    <div class="card"><span class="badge bad">Not supported</span><h3 style="margin-top:10px">HAR does not beat GJR-GARCH</h3><p class="muted small">The asymmetric GARCH model is statistically indistinguishable from the best HAR model in validation and ahead of it in the holdout. The pre-registered claim needed both GARCH models beaten.</p></div>
+    <div class="card"><span class="badge neutral">Insight</span><h3 style="margin-top:10px">Asymmetry matters as much as intraday data</h3><p class="muted small">The two models that treat falls differently, GJR-GARCH and SHAR, are the strongest on the most volatile days, such as April 2025.</p></div>
+    <div class="card"><span class="badge neutral">Insight</span><h3 style="margin-top:10px">A better score is not better risk control</h3><p class="muted small">GARCH kept a 10%-volatility position slightly closer to target than HAR in both periods: HAR's average level ran low and it traded twice as much.</p></div>
+  </div>
+
+  <h2>How the study was protected against fooling itself</h2>
+  <p class="muted">Three periods were fixed before any data were analysed. Models, losses and success criteria were written down and frozen under a Git tag before any forecast was scored; the holdout was used exactly once.</p>
+  <div class="card" style="margin-top:12px">
+    <div class="split-bar">
+      <div style="flex:9.15;background:var(--c1)">Development · Nov 2010 – 2019</div>
+      <div style="flex:4;background:var(--c3)">Validation · 2020 – 2023</div>
+      <div style="flex:2.9;background:var(--c2)">Holdout · 2024 – Nov 2026</div>
+    </div>
+    <div class="grid g3" style="margin-top:14px">
+      <div class="small"><b>Development</b><br><span class="muted">Building the pipeline, choosing the sampling interval, sanity checks.</span></div>
+      <div class="small"><b>Validation</b><br><span class="muted">The single pre-registered comparison (trial T1), and volatility targeting (T2).</span></div>
+      <div class="small"><b>Holdout</b><br><span class="muted">One run of the frozen pipeline (T3), reported whatever it showed.</span></div>
+    </div>
+  </div>
+
+  <h2>Pipeline</h2>
+  <div class="steps" style="margin-top:12px">
+    <div class="step"><span class="n">01</span><b>Raw bars</b><span>10 million minute bars, checksummed, read-only</span></div>
+    <div class="step"><span class="n">02</span><b>Clock</b><span>File time zone found from the data</span></div>
+    <div class="step"><span class="n">03</span><b>Calendar</b><span>NYSE days, holidays, early closes</span></div>
+    <div class="step"><span class="n">04</span><b>Coverage</b><span>Usable-day rule fixed in advance</span></div>
+    <div class="step"><span class="n">05</span><b>Grids</b><span>Previous-tick prices, no look-ahead</span></div>
+    <div class="step"><span class="n">06</span><b>Measures</b><span>Subsampled 5-minute realised variance</span></div>
+    <div class="step"><span class="n">07</span><b>Models</b><span>M1–M9, walk-forward refits</span></div>
+    <div class="step"><span class="n">08</span><b>Evaluation</b><span>QLIKE, DM, MCS, bootstrap</span></div>
+    <div class="step"><span class="n">09</span><b>Targeting</b><span>10% volatility, with costs</span></div>
+    <div class="step"><span class="n">10</span><b>Holdout</b><span>One frozen run</span></div>
+  </div>
+
+  <h2>Realised volatility across the whole sample</h2>
+  <p class="muted">Monthly average of daily total variance (cash-session realised variance plus the squared overnight return), shown as annualised volatility. Shaded areas mark the validation and holdout periods.</p>
+  <div class="card">
+    <div class="legend" id="lg-monthly"></div>
+    <div class="chart" id="ch-monthly"></div>
+  </div>
+</section>
+
+<!-- ======================================================= DATA -->
+<section class="view" id="data" data-title="Data pipeline">
+  <div class="eyebrow">Stage 1</div>
+  <h1>Building trustworthy daily data</h1>
+  <p class="lede">The data are 1-minute bid bars for index CFDs from HistData, nearly 24 hours a day. Every measure later depends on putting each bar at the right New York time, in the right trading day, and knowing which days are complete enough to use.</p>
+  <div class="pills" data-group="data">
+    <button class="pill on" data-sub="d-clock">Clock</button>
+    <button class="pill" data-sub="d-cal">Calendar</button>
+    <button class="pill" data-sub="d-cov">Coverage</button>
+    <button class="pill" data-sub="d-grid">Grids</button>
+    <button class="pill" data-sub="d-tick">Tick check</button>
+    <button class="pill" data-sub="d-faults">Faults</button>
+  </div>
+
+  <div class="subview on" id="d-clock">
+    <div class="callout warn"><b>The vendor's documentation was wrong.</b> HistData says the files use a fixed UTC−5 clock. If that were true, the 18:00 New York reopen would show as 17:00 all summer. It does not.</div>
+    <div class="grid g2">
+      <div class="card">
+        <h3>The daily reopen in file time</h3>
+        <div class="card-sub">Most common time of the first bar after the daily break, <code>nsxusd</code>. The market reopens at 18:00 New York time.</div>
+        <div class="tbl-wrap" id="tb-reopen"></div>
+      </div>
+      <div class="card">
+        <h3>What each candidate clock predicts</h3>
+        <div class="card-sub">The "mismatch weeks" are the ~3 weeks a year when the US has moved its clocks but Europe has not.</div>
+        <table>
+          <tr><th>If the file clock is…</th><th>Usual weeks</th><th>Mismatch weeks</th></tr>
+          <tr><td>New York time</td><td>18:00</td><td>18:00</td></tr>
+          <tr><td>Fixed UTC−5</td><td>17:00 in summer</td><td>17:00</td></tr>
+          <tr class="hl"><td>UTC−5, switching on European dates</td><td>18:00</td><td>17:00</td></tr>
+        </table>
+        <p class="small muted" style="margin-top:12px">Result: <b>New York time up to 2018</b>, then <b>New York time switched on European dates</b> from 2019. The switch date (any day between 5 Nov 2018 and 9 Mar 2019) changes nothing.</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>Independent check: the 08:30 jobs report</h3><span class="small muted" id="jobs-n"></span></div>
+      <div class="card-sub">Minute of the largest one-minute move between 07:00 and 10:00 New York time on the first Friday of each month, 2011–2023. A one-hour clock error would move the spike to 07:30 or 09:30.</div>
+      <div class="chart" id="ch-jobs"></div>
+    </div>
+  </div>
+
+  <div class="subview" id="d-cal">
+    <p>Each trading day is the <b>overnight period</b> (previous 16:00 close to 09:30) plus the <b>cash session</b> (09:30 to 16:00, or 13:00 on early-close days). A rule-based NYSE calendar was checked against what the futures market actually did.</p>
+    <div class="grid g3">
+      <div class="tile"><div class="k">Calendar holidays confirmed by the data</div><div class="v" id="cal-h"></div><div class="d">no cash session or an early stop</div></div>
+      <div class="tile"><div class="k">Early closes confirmed</div><div class="v" id="cal-e"></div><div class="d">stops at 13:14–13:16, the futures' early close</div></div>
+      <div class="tile"><div class="k">Missed closures</div><div class="v">0</div><div class="d">odd ordinary days are all data gaps</div></div>
+    </div>
+    <div class="card" style="margin-top:16px"><h3>Calendar against the data</h3><div class="card-sub">Each weekday, classed by the calendar (rows) and by what the bars show (columns).</div><div class="tbl-wrap" id="tb-cal"></div></div>
+  </div>
+
+  <div class="subview" id="d-cov">
+    <p>Missing minutes come in two kinds: <b>outages</b> (hours lost) and <b>no new quote</b> (the price simply did not change). The share of minutes present cannot tell them apart; the longest gap can. The usable-day rule was fixed <i>before</i> any realised variance was computed.</p>
+    <div class="callout"><b>Rule R3 (decision D008):</b> at least 80% of cash minutes, no gap over 15 minutes, and a price no more than 5 minutes old at 09:29 and at the close.</div>
+    <div class="card">
+      <div class="card-head"><h3>Usable days by year</h3><div class="pills tight" data-group="cov"><button class="pill on" data-v="usable">Usable %</button><button class="pill" data-v="median_cov">Median coverage %</button></div></div>
+      <div class="legend" id="lg-cov"></div>
+      <div class="chart" id="ch-cov"></div>
+      <p class="small muted">2023 lost hours of data on about 44% of days (fault F7); no rule can rescue those. <code>spxusd</code> before 2018 misses scattered single minutes, with a typical longest gap of only 1–4 minutes.</p>
+    </div>
+  </div>
+
+  <div class="subview" id="d-grid">
+    <div class="grid g2">
+      <div class="card">
+        <h3>When is a price known?</h3>
+        <p class="small muted">A bar labelled 09:30 covers 09:30:00–09:30:59, so its close is only known at 09:31. The price "at 09:30" is the close of the bar labelled <b>09:29</b>. Using the 09:30 bar would be a small look-ahead.</p>
+        <div class="formula">P(<i>T</i>) = close of the latest bar whose end time ≤ <i>T</i></div>
+        <p class="small muted">This is <b>previous-tick sampling</b>: it never uses a future price. Linear interpolation was ruled out because it uses the next price (look-ahead) and smooths the path, biasing realised variance down.</p>
+      </div>
+      <div class="card">
+        <h3>Grid prices carried forward (usable days, 5-minute grid)</h3>
+        <div class="card-sub">Share of grid points whose bar was missing, so the previous price was used.</div>
+        <div class="tbl-wrap" id="tb-carried"></div>
+        <p class="small muted">No usable-day price is older than 15 minutes, the limit rule R3 guarantees. Duplicate bars were resolved first: exact copies kept once; minutes with conflicting prices dropped (decision D010).</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="subview" id="d-tick">
+    <div class="grid g2">
+      <div class="card">
+        <h3>How were the minute bars made?</h3>
+        <div class="card-sub">Bars rebuilt from tick data, compared with the minute files (open, high, low and close all equal).</div>
+        <div class="tbl-wrap" id="tb-bars"></div>
+      </div>
+      <div class="card">
+        <h3>Does quoting on the bid alone add noise?</h3>
+        <div class="card-sub">Daily realised variance from bid ticks divided by that from mid ticks. 1.000 means no extra noise.</div>
+        <div class="tbl-wrap" id="tb-ratio"></div>
+        <p class="small muted">The spread is almost always fixed, so the bid moves in step with the mid. A wide spread that does not change adds no noise to returns.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="subview" id="d-faults">
+    <div class="card"><div class="tbl-wrap">
+      <table>
+        <tr><th>ID</th><th>Fault</th><th>Where</th><th>Handling</th></tr>
+        <tr><td class="mono">F1</td><td>The 19:00 hour written twice, identically</td><td>Last Sunday of October, 2019–2025</td><td>Second copy dropped; explained as a write-out artefact, not a clock change</td></tr>
+        <tr><td class="mono">F2</td><td>The same repeated hour in tick data</td><td>October 2023 ticks</td><td>As F1</td></tr>
+        <tr><td class="mono">F3</td><td>Same minute, different prices</td><td>Holdout only, mostly <code>nsxusd</code> 2026</td><td>All versions dropped; the minute counts as missing (D010)</td></tr>
+        <tr><td class="mono">F4–F5</td><td>Odd session starts, quotes on a holiday</td><td>2012–2013, 1 Jan 2018</td><td>Handled by the trading calendar</td></tr>
+        <tr><td class="mono">F6</td><td>No cash session at all</td><td>21–24 Feb 2017; 30 Nov 2020</td><td>Days unusable</td></tr>
+        <tr><td class="mono">F7</td><td>Hours missing mid-session</td><td>~107 days, Feb–Jul 2023</td><td>Days unusable under R3</td></tr>
+        <tr><td class="mono">F8</td><td>Shorter gaps</td><td>A dozen days</td><td>Judged by R3</td></tr>
+        <tr><td class="mono">—</td><td>November 2026 file stops on 13 Nov</td><td>Holdout end</td><td>Holdout runs to 13 Nov 2026</td></tr>
+      </table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= MEASURES -->
+<section class="view" id="measures" data-title="Realised measures">
+  <div class="eyebrow">Stage 2</div>
+  <h1>Measuring one day's variance from intraday prices</h1>
+  <p class="lede">One squared daily return measures that day's variance with about 141% error. Adding up 78 squared five-minute returns cuts the error to about 16%. That is realised variance.</p>
+  <div class="grid g3">
+    <div class="card"><h3>Realised variance</h3><div class="formula">RV<sub><i>t</i></sub> = Σ<sub><i>i</i></sub> <i>r</i><sub><i>t,i</i></sub><sup>2</sup></div><p class="small muted">Converges to integrated variance plus squared jumps as the grid gets finer.</p></div>
+    <div class="card"><h3>Bipower variation</h3><div class="formula">BV<sub><i>t</i></sub> = (π/2) Σ |<i>r</i><sub><i>i</i></sub>| |<i>r</i><sub><i>i</i>−1</sub>|</div><p class="small muted">A jump only appears multiplied by a small neighbour, so BV mostly ignores it.</p></div>
+    <div class="card"><h3>Semivariances</h3><div class="formula">RS<sup>−</sup> = Σ <i>r</i><sub><i>i</i></sub><sup>2</sup> 1{<i>r</i><sub><i>i</i></sub> &lt; 0}</div><p class="small muted">"Bad" variance from falling returns; RS<sup>−</sup> + RS<sup>+</sup> = RV.</p></div>
+  </div>
+
+  <h2>Choosing the sampling interval: the signature plot</h2>
+  <p class="muted">Microstructure noise adds about 2<i>M</i>σ<sub>u</sub><sup>2</sup> to realised variance, so very fine grids are biased upwards. The rule, fixed before drawing the plot, was the smallest interval at which it flattens, on development data only.</p>
+  <div class="card">
+    <div class="card-head"><h3>Average realised volatility against sampling interval</h3><div class="pills tight" data-group="sig"><button class="pill on" data-v="sub">Subsampled</button><button class="pill" data-v="rv">One grid</button></div></div>
+    <div class="legend" id="lg-sig"></div>
+    <div class="chart" id="ch-sig"></div>
+    <p class="small muted"><code>nsxusd</code> is flat from 5 minutes (+0.3% above the plateau, against +2.9% at 1 minute). <code>spxusd</code> is noisier and flattens nearer 10 minutes. Subsampling, averaging the five one-minute-offset grids, has the same bias with less noise.</p>
+  </div>
+  <div class="callout ok"><b>Decision D013:</b> subsampled 5-minute realised variance for every model and target, for both indices. Frozen from here.</div>
+
+  <h2>Two facts that shaped the models</h2>
+  <div class="grid g2" id="facts"></div>
+</section>
+
+<!-- ======================================================= MODELS -->
+<section class="view" id="models" data-title="Models">
+  <div class="eyebrow">Stages 3–4</div>
+  <h1>Nine models, one target</h1>
+  <p class="lede">Every model forecasts the same thing: total variance (cash realised variance plus the squared overnight return) over the next 1, 5 and 22 trading days, using only information available at that day's close.</p>
+  <div class="card"><div class="tbl-wrap"><table>
+    <tr><th>ID</th><th>Model</th><th>Inputs</th><th>Idea</th></tr>
+    <tr><td class="mono">M1</td><td>Random walk</td><td>today's total variance</td><td>tomorrow = today</td></tr>
+    <tr><td class="mono">M2</td><td>Rolling mean</td><td>last 22 days</td><td>smooth but slow</td></tr>
+    <tr><td class="mono">M3</td><td>EWMA (λ = 0.94)</td><td>daily returns</td><td>RiskMetrics: weights halve every ~11 days</td></tr>
+    <tr><td class="mono">M4</td><td>GARCH(1,1)</td><td>daily returns</td><td>reaction + memory + long-run level</td></tr>
+    <tr><td class="mono">M5</td><td>GJR-GARCH</td><td>daily returns</td><td>extra term after falls (leverage effect)</td></tr>
+    <tr class="hl"><td class="mono">M6</td><td>HAR, levels</td><td>daily, weekly, monthly realised</td><td>three horizons mimic long memory</td></tr>
+    <tr class="hl"><td class="mono">M7</td><td>HAR, logs</td><td>as M6, in logs</td><td>better behaved; needs the σ²/2 correction</td></tr>
+    <tr class="hl"><td class="mono">M8</td><td>HAR-CJ</td><td>continuous and jump parts</td><td>do jumps carry less information?</td></tr>
+    <tr class="hl"><td class="mono">M9</td><td>SHAR</td><td>bad and good variance</td><td>falls predict more</td></tr>
+  </table></div></div>
+
+  <h2>Why HAR mimics long memory</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>HAR regression, fitted on development</h3>
+      <div class="formula">TV<sub><i>t</i>+1</sub> = β<sub>0</sub> + β<sub><i>d</i></sub> TV<sub><i>t</i></sub> + β<sub><i>w</i></sub> TV<sub><i>t</i></sub><sup>(<i>w</i>)</sup> + β<sub><i>m</i></sub> TV<sub><i>t</i></sub><sup>(<i>m</i>)</sup></div>
+      <div class="card-sub">Log HAR (M7) slopes with 95% intervals from Newey–West standard errors, <code>nsxusd</code>.</div>
+      <div class="chart" id="ch-coef"></div>
+    </div>
+    <div class="card">
+      <h3>Implied weight on each past day</h3>
+      <div class="card-sub">From the M7 slopes: yesterday is in all three averages, days 2–5 in two, days 6–22 in one. The staircase falls fast, then slowly.</div>
+      <div class="chart" id="ch-stairs"></div>
+    </div>
+  </div>
+
+  <h2>GARCH persistence over time</h2>
+  <p class="muted">GARCH is refitted at every month end on all data so far. Persistence (α + γ/2 + β) sets how slowly shocks fade: 0.96 means a half-life of about 17 days.</p>
+  <div class="card"><div class="legend" id="lg-pers"></div><div class="chart" id="ch-pers"></div></div>
+
+  <h2>Walk-forward without look-ahead</h2>
+  <div class="grid g3">
+    <div class="card"><h3>HAR</h3><p class="small muted">Refitted at <b>every origin</b> on an expanding window, using only rows whose <i>h</i>-day target was fully known by that close; at least 500 rows.</p></div>
+    <div class="card"><h3>GARCH</h3><p class="small muted">Refitted at each <b>month end</b> with the <code>arch</code> package; the variance recursion is updated daily with fixed parameters. Matches <code>arch</code>'s own forecasts to 1 part in 10⁶.</p></div>
+    <div class="card"><h3>Missing days</h3><p class="small muted">If the HAR inputs cannot be formed at a close, <b>no model</b> forecasts from it, so every model is scored on exactly the same days.</p></div>
+  </div>
+</section>
+
+<!-- ======================================================= EVALUATION DESIGN -->
+<section class="view" id="evaluation" data-title="Evaluation design">
+  <div class="eyebrow">Stage 3 · Pre-registered</div>
+  <h1>Scoring forecasts against a noisy truth</h1>
+  <p class="lede">The day's true variance is never observed, only a noisy proxy. So the losses must rank forecasts correctly despite the noise, and differences must be tested against luck.</p>
+  <div class="grid g2">
+    <div class="card">
+      <h3>QLIKE (primary) and MSE</h3>
+      <div class="formula">QLIKE = <i>y</i>/<i>f</i> − ln(<i>y</i>/<i>f</i>) − 1</div>
+      <div class="card-sub">Loss for one forecast when the target is 1, as the forecast varies. QLIKE punishes under-forecasting more; both are robust to proxy noise (Patton 2011).</div>
+      <div class="legend" id="lg-loss"></div>
+      <div class="chart" id="ch-loss"></div>
+    </div>
+    <div class="card">
+      <h3>The tests</h3>
+      <div class="check"><span class="mark y">1</span><div><b>Diebold–Mariano</b><div class="small muted">Is the mean loss difference between two models zero? Uses a Newey–West long-run variance, lag <i>h</i> − 1 + ⌊4(<i>T</i>/100)<sup>2/9</sup>⌋, because losses are autocorrelated.</div></div></div>
+      <div class="check"><span class="mark y">2</span><div><b>Model Confidence Set</b><div class="small muted">Remove the worst model while "all equal" is rejected. The survivors contain the best model with 90% confidence.</div></div></div>
+      <div class="check"><span class="mark y">3</span><div><b>Stationary bootstrap</b><div class="small muted">Resamples runs of days (Politis–White block length) so autocorrelation survives; 10,000 replications.</div></div></div>
+      <div class="check"><span class="mark y">4</span><div><b>Mincer–Zarnowitz</b><div class="small muted">Target on forecast: a perfect forecast has slope 1 and intercept 0.</div></div></div>
+    </div>
+  </div>
+  <h2>The pre-registered success criteria</h2>
+  <div class="card">
+    <p class="small muted" style="margin-top:0">Main index, 1-day horizon. A HAR model (M6 or M7) "wins" only if all three hold:</p>
+    <div class="check"><span class="mark y">1</span><div>Lower mean QLIKE than the random walk, GARCH and GJR-GARCH.</div></div>
+    <div class="check"><span class="mark y">2</span><div>All three Diebold–Mariano tests significant at 5% after a Holm adjustment over the six tests.</div></div>
+    <div class="check"><span class="mark y">3</span><div>In the 90% Model Confidence Set while <b>neither</b> GARCH model is.</div></div>
+    <p class="small muted">Frozen under the tag <code>pre-registration</code> before any forecast was scored. Every change after that would have been a counted extra trial; none was made.</p>
+  </div>
+</section>
+
+<!-- ======================================================= RESULTS -->
+<section class="view" id="results" data-title="Forecast results">
+  <div class="eyebrow">Stages 4 and 6</div>
+  <h1>Results</h1>
+  <p class="lede">Validation (2020–2023) was the single pre-registered comparison; the holdout (2024 – Nov 2026) is one run of the frozen pipeline. Choose a period, index and horizon.</p>
+  <div class="controls">
+    <div><span class="lbl">Period</span><div class="pills tight" data-group="r-split" style="display:inline-flex"><button class="pill on" data-v="validation">Validation</button><button class="pill" data-v="holdout">Holdout</button></div></div>
+    <div><span class="lbl">Index</span><div class="pills tight" data-group="r-sym" style="display:inline-flex"><button class="pill on" data-v="nsxusd">Nasdaq-100</button><button class="pill" data-v="spxusd">S&amp;P 500</button></div></div>
+    <div><span class="lbl">Horizon</span><div class="pills tight" data-group="r-h" style="display:inline-flex"><button class="pill on" data-v="1">1 day</button><button class="pill" data-v="5">5 days</button><button class="pill" data-v="22">22 days</button></div></div>
+  </div>
+
+  <div id="verdict-box"></div>
+
+  <div class="grid g2">
+    <div class="card">
+      <h3>Mean QLIKE by model</h3>
+      <div class="card-sub">Lower is better. Solid bars are in the 90% Model Confidence Set.</div>
+      <div class="legend"><span><i class="sq" style="background:var(--c1)"></i>HAR family</span><span><i class="sq" style="background:var(--c2)"></i>GARCH family</span><span><i class="sq" style="background:var(--cn)"></i>Naive</span></div>
+      <div class="chart" id="ch-qlike"></div>
+    </div>
+    <div class="card">
+      <h3>HAR minus rival, with 95% bootstrap interval</h3>
+      <div class="card-sub">Negative means HAR has the lower loss. An interval crossing zero is not significant.</div>
+      <div class="chart" id="ch-forest"></div>
+    </div>
+  </div>
+
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card">
+      <h3>Calm, stressed and Covid days</h3>
+      <div class="card-sub">Mean QLIKE on the calmest 90% of days, the most volatile 10%, and Feb–Apr 2020.</div>
+      <div class="legend" id="lg-reg"></div>
+      <div class="chart" id="ch-reg"></div>
+    </div>
+    <div class="card">
+      <h3>Pairwise Diebold–Mariano statistics (QLIKE)</h3>
+      <div class="card-sub">Row model minus column model. Blue: row better; orange: row worse; |DM| &gt; 1.96 is significant at 5% before adjustment.</div>
+      <div class="chart" id="ch-dm"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3>All models</h3>
+    <div class="tbl-wrap" id="tb-results"></div>
+  </div>
+
+  <h2>Forecasts against what happened</h2>
+  <p class="muted">Monthly average 1-day forecast and target, as annualised volatility, through validation and holdout. HAR follows the swings closely but sat below the level in volatile stretches.</p>
+  <div class="card">
+    <div class="pills tight" data-group="p-sym" style="margin-bottom:8px"><button class="pill on" data-v="nsxusd">Nasdaq-100</button><button class="pill" data-v="spxusd">S&amp;P 500</button></div>
+    <div class="legend" id="lg-paths"></div>
+    <div class="chart" id="ch-paths"></div>
+  </div>
+</section>
+
+<!-- ======================================================= VOL TARGETING -->
+<section class="view" id="voltarget" data-title="Volatility targeting">
+  <div class="eyebrow">Stage 5 · Research only, not a strategy to trade</div>
+  <h1>What is a better forecast worth?</h1>
+  <p class="lede">A fixed, untuned trend rule (16-day against 64-day average) is sized to 10% annual volatility by each forecast in turn, with a leverage cap of 2, a 10% rebalancing band, and costs of half the spread plus 1 basis point. Only the forecast changes.</p>
+  <div class="formula">position<sub><i>t</i></sub> = sign<sub><i>t</i></sub> × min( 0.10 / σ̂<sub><i>t</i>+1</sub> , 2 )</div>
+  <div class="controls">
+    <div><span class="lbl">Period</span><div class="pills tight" data-group="v-split" style="display:inline-flex"><button class="pill on" data-v="validation">Validation</button><button class="pill" data-v="holdout">Holdout</button></div></div>
+    <div><span class="lbl">Index</span><div class="pills tight" data-group="v-sym" style="display:inline-flex"><button class="pill on" data-v="nsxusd">Nasdaq-100</button><button class="pill" data-v="spxusd">S&amp;P 500</button></div></div>
+  </div>
+  <div class="grid g4" id="vt-tiles"></div>
+  <div class="card" style="margin-top:16px">
+    <div class="card-head"><h3>Rolling 22-day realised volatility of the strategy</h3><div class="pills tight" data-group="v-models"><button class="pill on" data-v="M4,M7">GARCH vs HAR</button><button class="pill" data-v="M1,M3,M4,M7">All four</button></div></div>
+    <div class="card-sub">Shaded band: 8–12%. Dashed line: the 10% target.</div>
+    <div class="legend" id="lg-vt"></div>
+    <div class="chart" id="ch-vt"></div>
+  </div>
+  <div class="card"><h3>All measures</h3><div class="tbl-wrap" id="tb-vt"></div></div>
+  <div class="callout"><b>Why GARCH tracks better although HAR scores better.</b> QLIKE rewards timing; targeting rewards the right average level, because position size divides by the forecast. In both periods log HAR's average forecast sat about 8–9% below the target, so its positions were slightly too large, and its faster reactions doubled turnover.</div>
+</section>
+
+<!-- ======================================================= DECISIONS -->
+<section class="view" id="decisions" data-title="Decisions">
+  <div class="eyebrow">Decision log</div>
+  <h1>Every choice, and the paths not taken</h1>
+  <p class="lede">Each decision was made before the results it could influence, and recorded with its reasons. The full log is in <code>docs/decision-log.md</code>.</p>
+  <div class="card" id="decision-list"></div>
+</section>
+
+<!-- ======================================================= LEARNING -->
+<section class="view" id="learning" data-title="Learning notes">
+  <div class="eyebrow">Study notes</div>
+  <h1>The ideas behind the project</h1>
+  <p class="lede">Ten notes in <code>docs/learning/</code>, written from the basics up: the idea in plain words, a small example, the maths, then the finer points. Each ends with interview questions.</p>
+  <div class="grid g2" id="notes"></div>
+  <h2>Interview practice</h2>
+  <p class="muted">Try each one aloud before opening the answer.</p>
+  <div id="questions"></div>
+</section>
+
+<!-- ======================================================= REPRODUCE -->
+<section class="view" id="reproduce" data-title="Reproduce">
+  <div class="eyebrow">Run it yourself</div>
+  <h1>Reproduce and limitations</h1>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Commands</h3>
+      <div class="card-sub">Python 3.12 with <code>uv</code>; data under <code>$CVP_DATA_DIR</code> (not included).</div>
+      <table class="mono small">
+        <tr><td>uv sync && uv run pytest</td></tr>
+        <tr><td>uv run python -m realised_vol.inventory</td></tr>
+        <tr><td>uv run python -m realised_vol.coverage</td></tr>
+        <tr><td>uv run python -m realised_vol.build_grids</td></tr>
+        <tr><td>uv run python -m realised_vol.daily</td></tr>
+        <tr><td>uv run python -m realised_vol.measures</td></tr>
+        <tr><td>uv run python -m realised_vol.walkforward --split validation</td></tr>
+        <tr><td>uv run python -m realised_vol.evaluate --split validation</td></tr>
+        <tr><td>uv run python -m realised_vol.voltarget</td></tr>
+        <tr><td>uv run python -m realised_vol.site</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h3>Limitations</h3>
+      <ul class="small muted" style="padding-left:18px;margin:0">
+        <li>Retail CFD bid quotes, not exchange futures or trades.</li>
+        <li>HistData's November 2026 file ends on 13 November.</li>
+        <li>2023 lost hours of data on ~44% of days; validation has 12% fewer valid days.</li>
+        <li>The target (cash realised variance plus squared overnight return) runs below the squared close-to-close return, which penalises GARCH-type models in the losses and HAR in targeting.</li>
+        <li>The jump measure has no significance test, so HAR-CJ uses a noisy input.</li>
+        <li>Validation and holdout are both stress-heavy (Covid, 2022, April 2025).</li>
+        <li>Volatility targeting uses fixed spread estimates from six tick months.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>Trials</h3>
+    <table>
+      <tr><th>ID</th><th>Split</th><th>What</th><th>Outcome</th></tr>
+      <tr><td class="mono">T1</td><td>Validation</td><td>Pre-registered comparison: 9 models × 3 horizons × 2 indices</td><td><span class="badge bad">Not shown</span></td></tr>
+      <tr><td class="mono">T2</td><td>Validation</td><td>Volatility targeting, 4 forecasts</td><td><span class="badge bad">No gain</span></td></tr>
+      <tr><td class="mono">T3</td><td>Holdout</td><td>One run of the frozen pipeline</td><td><span class="badge bad">Not met</span></td></tr>
+    </table>
+  </div>
+</section>
+
+    </div>
+  </div>
+</div>
+<div class="tip" id="tip"></div>
+
+<script>
+const D = /*__DATA__*/null;
+
+/* ================================================================ helpers */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs = {}, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const fmt = (v, d = 3) => v == null ? "–" : Number(v).toFixed(d);
+const pct = (v, d = 1) => v == null ? "–" : (100 * v).toFixed(d) + "%";
+const MODELS = ["M1","M2","M3","M4","M5","M6","M7","M8","M9"];
+const NAMES = {M1:"Random walk",M2:"Rolling mean",M3:"EWMA",M4:"GARCH(1,1)",M5:"GJR-GARCH",M6:"HAR, levels",M7:"HAR, logs",M8:"HAR-CJ",M9:"SHAR"};
+const FAMILY = m => ["M6","M7","M8","M9"].includes(m) ? "--c1" : ["M4","M5"].includes(m) ? "--c2" : "--cn";
+const SYM = {nsxusd:"Nasdaq-100", spxusd:"S&P 500"};
+const SHORT = {M1:"RW",M2:"Roll",M3:"EWMA",M4:"GARCH",M5:"GJR",M6:"HAR",M7:"logHAR",M8:"HAR-CJ",M9:"SHAR"};
+
+function niceTicks(lo, hi, n = 5) {
+  const span = hi - lo || Math.abs(hi) || 1;
+  const step0 = span / n, mag = 10 ** Math.floor(Math.log10(step0));
+  const step = [1, 2, 2.5, 5, 10].map(s => s * mag).find(s => s >= step0);
+  const t = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-12; v += step) t.push(+v.toFixed(10));
+  return t;
+}
+const tip = $("#tip");
+function showTip(html, ev) {
+  tip.innerHTML = html; tip.style.opacity = 1;
+  const r = tip.getBoundingClientRect();
+  let x = ev.clientX + 14, y = ev.clientY + 14;
+  if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - 14;
+  if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - 14;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+const hideTip = () => tip.style.opacity = 0;
+function legend(id, items) {
+  const L = $(id); if (!L) return;
+  L.innerHTML = items.map(([n, c, dash]) =>
+    `<span><i style="background:${dash ? `repeating-linear-gradient(90deg,${css(c)} 0 4px,transparent 4px 7px)` : css(c)}"></i>${n}</span>`).join("");
+}
+const toDate = s => new Date(s.length === 7 ? s + "-15" : s);
+
+/* ================================================================ line chart */
+function lineChart(host, o) {
+  host.innerHTML = "";
+  const W = host.clientWidth || 700, H = o.height || 300;
+  const m = {t: 14, r: o.endLabels ? 78 : 18, b: 30, l: 48};
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, height: H}, host);
+  const isDate = o.xType === "date";
+  const xs = o.x.map(v => isDate ? +toDate(v) : +v);
+  const xlo = Math.min(...xs), xhi = Math.max(...xs);
+  const all = o.series.flatMap(s => s.values).filter(v => v != null);
+  let ylo = o.yMin ?? Math.min(...all), yhi = o.yMax ?? Math.max(...all);
+  if (o.band) { ylo = Math.min(ylo, o.band[0]); yhi = Math.max(yhi, o.band[1]); }
+  const pad = (yhi - ylo) * 0.06; if (o.yMin == null) ylo -= pad; yhi += pad;
+  const X = v => m.l + (v - xlo) / (xhi - xlo || 1) * (W - m.l - m.r);
+  const Y = v => H - m.b - (v - ylo) / (yhi - ylo || 1) * (H - m.t - m.b);
+  (o.shades || []).forEach(s => {
+    const a = X(+toDate(s.from)), b = X(+toDate(s.to));
+    el("rect", {x: a, y: m.t, width: Math.max(0, b - a), height: H - m.t - m.b, fill: css("--shade")}, svg);
+    const t = el("text", {x: a + 6, y: m.t + 12}, svg); t.textContent = s.label;
+  });
+  if (o.band) el("rect", {x: m.l, y: Y(o.band[1]), width: W - m.l - m.r, height: Y(o.band[0]) - Y(o.band[1]), fill: css("--band")}, svg);
+  niceTicks(ylo, yhi).forEach(v => {
+    el("line", {x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: css("--grid")}, svg);
+    const t = el("text", {x: m.l - 8, y: Y(v) + 4, "text-anchor": "end"}, svg); t.textContent = o.yFmt ? o.yFmt(v) : v;
+  });
+  if (o.yLabel) { const t = el("text", {x: 12, y: m.t + (H - m.t - m.b) / 2, transform: `rotate(-90 12 ${m.t + (H - m.t - m.b) / 2})`, "text-anchor": "middle"}, svg); t.textContent = o.yLabel; }
+  let xt;
+  if (isDate) {
+    const y0 = new Date(xlo).getFullYear(), y1 = new Date(xhi).getFullYear(), every = Math.ceil((y1 - y0 + 1) / 9);
+    xt = []; for (let y = y0; y <= y1 + 1; y += every) { const v = +new Date(y, 0, 1); if (v >= xlo && v <= xhi) xt.push([v, String(y)]); }
+  } else xt = (o.xTicks || xs).map(v => [v, String(v)]);
+  xt.forEach(([v, s]) => { const t = el("text", {x: X(v), y: H - 10, "text-anchor": "middle"}, svg); t.textContent = s; });
+  if (o.xLabel) { const t = el("text", {x: (W - m.r + m.l) / 2, y: H + 6, "text-anchor": "middle"}, svg); t.textContent = o.xLabel; }
+  if (o.refLine != null) el("line", {x1: m.l, x2: W - m.r, y1: Y(o.refLine), y2: Y(o.refLine), stroke: css("--axis"), "stroke-dasharray": "4 4"}, svg);
+  o.series.forEach(s => {
+    let d = "", pen = false;
+    s.values.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? "L" : "M") + X(xs[i]).toFixed(1) + "," + Y(v).toFixed(1); pen = true; });
+    el("path", {d, fill: "none", stroke: css(s.color), "stroke-width": s.width || 2, "stroke-linejoin": "round", "stroke-linecap": "round", "stroke-dasharray": s.dash ? "5 4" : "none", opacity: s.opacity || 1}, svg);
+    if (o.markers) s.values.forEach((v, i) => v != null && el("circle", {cx: X(xs[i]), cy: Y(v), r: 4, fill: css(s.color), stroke: css("--panel"), "stroke-width": 2}, svg));
+  });
+  if (o.endLabels) {
+    // Place end labels at each line's last point, then push apart so none overlap.
+    const labs = o.series.map(s => {
+      const i = s.values.map((v, k) => v == null ? -1 : k).filter(k => k >= 0).pop();
+      return {text: s.short || s.name, x: X(xs[i]) + 8, y: Y(s.values[i]) + 4};
+    }).sort((a, b) => a.y - b.y);
+    for (let k = 1; k < labs.length; k++) if (labs[k].y - labs[k - 1].y < 14) labs[k].y = labs[k - 1].y + 14;
+    labs.forEach(l => { const t = el("text", {x: l.x, y: l.y, class: "lab"}, svg); t.textContent = l.text; });
+  }
+  const cross = el("line", {y1: m.t, y2: H - m.b, stroke: css("--axis"), "stroke-width": 1, opacity: 0}, svg);
+  const dots = o.series.map(s => el("circle", {r: 4.5, fill: css(s.color), stroke: css("--panel"), "stroke-width": 2, opacity: 0}, svg));
+  const hit = el("rect", {x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent"}, svg);
+  hit.addEventListener("mousemove", ev => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width;
+    let i = 0, best = Infinity; xs.forEach((v, k) => { const dd = Math.abs(X(v) - px); if (dd < best) { best = dd; i = k; } });
+    cross.setAttribute("x1", X(xs[i])); cross.setAttribute("x2", X(xs[i])); cross.setAttribute("opacity", .5);
+    o.series.forEach((s, k) => { const v = s.values[i]; dots[k].setAttribute("opacity", v == null ? 0 : 1); if (v != null) { dots[k].setAttribute("cx", X(xs[i])); dots[k].setAttribute("cy", Y(v)); } });
+    const head = o.xFmt ? o.xFmt(o.x[i]) : o.x[i];
+    showTip(`<b>${head}</b>` + o.series.map(s => `<div class="row"><span><i class="dot" style="background:${css(s.color)}"></i>${s.name}</span><span>${s.values[i] == null ? "–" : (o.tipFmt ? o.tipFmt(s.values[i]) : s.values[i])}</span></div>`).join(""), ev);
+  });
+  hit.addEventListener("mouseleave", () => { cross.setAttribute("opacity", 0); dots.forEach(d => d.setAttribute("opacity", 0)); hideTip(); });
+}
+
+/* ================================================================ bar chart */
+function barChart(host, o) {
+  host.innerHTML = "";
+  const W = host.clientWidth || 600, H = o.height || 280, m = {t: 18, r: 12, b: 42, l: 46};
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, height: H}, host);
+  const n = o.categories.length, k = o.series.length;
+  const vals = o.series.flatMap(s => s.values).filter(v => v != null);
+  const yhi = Math.max(...vals) * 1.12, ylo = Math.min(0, ...vals);
+  const Y = v => H - m.b - (v - ylo) / (yhi - ylo) * (H - m.t - m.b);
+  niceTicks(ylo, yhi).forEach(v => {
+    el("line", {x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: css("--grid")}, svg);
+    const t = el("text", {x: m.l - 8, y: Y(v) + 4, "text-anchor": "end"}, svg); t.textContent = o.yFmt ? o.yFmt(v) : v;
+  });
+  const band = (W - m.l - m.r) / n, gap = 2, bw = Math.min(30, (band * 0.72 - gap * (k - 1)) / k);
+  o.categories.forEach((c, i) => {
+    const x0 = m.l + band * i + (band - (bw * k + gap * (k - 1))) / 2;
+    o.series.forEach((s, j) => {
+      const v = s.values[i]; if (v == null) return;
+      const x = x0 + j * (bw + gap), y = Y(Math.max(v, 0)), h = Math.abs(Y(v) - Y(0));
+      const color = css(typeof s.color === "function" ? s.color(c, i) : s.color);
+      const r = Math.min(4, bw / 2, h);
+      const path = `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${y + h}Z`;
+      const faded = o.faded && o.faded(c, i, j);
+      const p = el("path", {d: path, fill: faded ? "none" : color, stroke: color, "stroke-width": faded ? 1.5 : 0, "fill-opacity": faded ? 0 : 1}, svg);
+      if (faded) p.setAttribute("fill", color), p.setAttribute("fill-opacity", .18);
+      const hit = el("rect", {x: x - 2, y: m.t, width: bw + 4, height: H - m.t - m.b, fill: "transparent"}, svg);
+      hit.addEventListener("mousemove", ev => showTip(`<b>${o.labels ? o.labels[i] : c}</b>${k > 1 ? `<div class="row"><span>${s.name}</span></div>` : ""}<div class="row"><span>${o.valueName || "Value"}</span><span>${o.tipFmt ? o.tipFmt(v) : v}</span></div>${o.extra ? o.extra(c, i, j) : ""}`, ev));
+      hit.addEventListener("mouseleave", hideTip);
+      if (o.valueLabels && o.valueLabels(c, i, j)) { const t = el("text", {x: x + bw / 2, y: y - 5, "text-anchor": "middle", class: "lab"}, svg); t.textContent = o.tipFmt ? o.tipFmt(v) : v; }
+    });
+    const t = el("text", {x: m.l + band * i + band / 2, y: H - m.b + 16, "text-anchor": "middle"}, svg); t.textContent = c;
+    if (o.sublabels) { const t2 = el("text", {x: m.l + band * i + band / 2, y: H - m.b + 30, "text-anchor": "middle"}, svg); t2.textContent = o.sublabels[i]; t2.style.fontSize = "10.5px"; }
+  });
+  el("line", {x1: m.l, x2: W - m.r, y1: Y(0), y2: Y(0), stroke: css("--axis"), opacity: .6}, svg);
+}
+
+/* ================================================================ forest plot */
+function forest(host, rows) {
+  host.innerHTML = "";
+  const W = host.clientWidth || 500, rowH = 36, H = rows.length * rowH + 40, m = {l: 130, r: 70, t: 10, b: 28};
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, height: H}, host);
+  const lo = Math.min(0, ...rows.map(r => r.lo)), hi = Math.max(0, ...rows.map(r => r.hi));
+  const pad = (hi - lo) * 0.1, a = lo - pad, b = hi + pad;
+  const X = v => m.l + (v - a) / (b - a) * (W - m.l - m.r);
+  niceTicks(a, b, 4).forEach(v => { el("line", {x1: X(v), x2: X(v), y1: m.t, y2: H - m.b, stroke: css("--grid")}, svg); const t = el("text", {x: X(v), y: H - 8, "text-anchor": "middle"}, svg); t.textContent = v; });
+  el("line", {x1: X(0), x2: X(0), y1: m.t, y2: H - m.b, stroke: css("--axis"), "stroke-dasharray": "3 3"}, svg);
+  rows.forEach((r, i) => {
+    const y = m.t + i * rowH + rowH / 2, sig = r.hi < 0 || r.lo > 0;
+    const c = css(sig ? (r.mean < 0 ? "--c1" : "--c2") : "--cn");
+    const t = el("text", {x: m.l - 12, y: y + 4, "text-anchor": "end", class: "lab"}, svg); t.textContent = r.label;
+    el("line", {x1: X(r.lo), x2: X(r.hi), y1: y, y2: y, stroke: c, "stroke-width": 2.5, "stroke-linecap": "round"}, svg);
+    el("circle", {cx: X(r.mean), cy: y, r: 5.5, fill: c, stroke: css("--panel"), "stroke-width": 2}, svg);
+    const v = el("text", {x: W - m.r + 10, y: y + 4}, svg); v.textContent = (r.mean > 0 ? "+" : "") + r.mean.toFixed(3);
+    const hit = el("rect", {x: 0, y: y - rowH / 2, width: W, height: rowH, fill: "transparent"}, svg);
+    hit.addEventListener("mousemove", ev => showTip(`<b>${r.label}</b><div class="row"><span>Mean difference</span><span>${r.mean.toFixed(4)}</span></div><div class="row"><span>95% interval</span><span>${r.lo.toFixed(4)} to ${r.hi.toFixed(4)}</span></div><div class="row"><span>Significant</span><span>${sig ? "yes" : "no"}</span></div>`, ev));
+    hit.addEventListener("mouseleave", hideTip);
+  });
+}
+
+/* ================================================================ heatmap */
+function heatmap(host, M, labels) {
+  host.innerHTML = "";
+  const W = host.clientWidth || 460, n = labels.length, m = {l: 34, t: 22}, cell = Math.min(44, (W - m.l) / n);
+  const H = m.t + cell * n + 6;
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, height: H}, host);
+  const c1 = css("--c1"), c2 = css("--c2"), cn = css("--panel-2");
+  labels.forEach((l, i) => {
+    const t = el("text", {x: m.l + cell * i + cell / 2, y: 14, "text-anchor": "middle"}, svg); t.textContent = l;
+    const t2 = el("text", {x: m.l - 6, y: m.t + cell * i + cell / 2 + 4, "text-anchor": "end"}, svg); t2.textContent = l;
+  });
+  M.forEach((row, i) => row.forEach((v, j) => {
+    const x = m.l + cell * j, y = m.t + cell * i;
+    if (v == null) { el("rect", {x: x + 1, y: y + 1, width: cell - 2, height: cell - 2, rx: 6, fill: cn}, svg); return; }
+    const s = Math.min(1, Math.abs(v) / 4), col = v < 0 ? c1 : c2;
+    el("rect", {x: x + 1, y: y + 1, width: cell - 2, height: cell - 2, rx: 6, fill: col, "fill-opacity": 0.12 + 0.78 * s}, svg);
+    if (Math.abs(v) > 1.96) el("rect", {x: x + 3, y: y + 3, width: cell - 6, height: cell - 6, rx: 5, fill: "none", stroke: css("--text"), "stroke-opacity": .35}, svg);
+    const t = el("text", {x: x + cell / 2, y: y + cell / 2 + 4, "text-anchor": "middle"}, svg);
+    t.textContent = v.toFixed(1); t.style.fill = s > .55 ? "#fff" : css("--text-2"); t.style.fontSize = "10.5px";
+    const hit = el("rect", {x, y, width: cell, height: cell, fill: "transparent"}, svg);
+    hit.addEventListener("mousemove", ev => showTip(`<b>${NAMES[labels[i]]} vs ${NAMES[labels[j]]}</b><div class="row"><span>DM statistic</span><span>${v.toFixed(2)}</span></div><div class="row"><span>Reading</span><span>${Math.abs(v) < 1.96 ? "not significant" : v < 0 ? "row better" : "row worse"}</span></div>`, ev));
+    hit.addEventListener("mouseleave", hideTip);
+  }));
+}
+
+/* ================================================================ tables */
+function table(cols, rows, opts = {}) {
+  return `<table><tr>${cols.map(c => `<th class="${c.num ? "num" : ""}">${c.h}</th>`).join("")}</tr>` +
+    rows.map((r, i) => `<tr class="${opts.hl && opts.hl(r, i) ? "hl" : ""}">${cols.map(c => `<td class="${c.num ? "num" : ""}">${c.f(r)}</td>`).join("")}</tr>`).join("") + `</table>`;
+}
+
+/* ================================================================ navigation */
+const ICONS = {
+  overview: '<path d="M3 12l9-8 9 8M5 10v10h14V10"/>',
+  data: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
+  measures: '<path d="M3 20h18M6 16l4-6 3 3 5-8"/>',
+  models: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+  evaluation: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
+  results: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  voltarget: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+  decisions: '<path d="M6 3v12M18 9v12M6 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM18 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM6 15c0-4 12-2 12-6"/>',
+  learning: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5z"/><path d="M4 19a2 2 0 0 1 2-2h13"/>',
+  reproduce: '<path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/>',
+};
+const GROUPS = [["Project", ["overview"]], ["Method", ["data", "measures", "models", "evaluation"]], ["Findings", ["results", "voltarget"]], ["Reference", ["decisions", "learning", "reproduce"]]];
+function buildNav() {
+  $("#nav").innerHTML = GROUPS.map(([g, ids]) => `<div class="nav-label">${g}</div>` + ids.map(id =>
+    `<a href="#${id}" data-id="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[id]}</svg>${$("#" + id).dataset.title}</a>`).join("")).join("");
+}
+const rendered = new Set();
+function route() {
+  const id = (location.hash || "#overview").slice(1);
+  const view = $("#" + id) || $("#overview");
+  $$("section.view").forEach(s => s.classList.toggle("active", s === view));
+  $$("#nav a").forEach(a => a.classList.toggle("active", a.dataset.id === view.id));
+  $("#crumb").textContent = view.dataset.title;
+  $("#side").classList.remove("open");
+  scrollTo({top: 0});
+  RENDER[view.id] && RENDER[view.id]();
+}
+function pills(group, onChange) {
+  $$(`[data-group="${group}"] .pill`).forEach(b => b.addEventListener("click", () => {
+    $$(`[data-group="${group}"] .pill`).forEach(x => x.classList.toggle("on", x === b));
+    onChange(b.dataset.v, b);
+  }));
+}
+const val = group => $(`[data-group="${group}"] .pill.on`).dataset.v;
+
+/* ================================================================ sections */
+const RENDER = {};
+
+RENDER.overview = () => {
+  const f = D.measures.facts.nsxusd;
+  $("#ov-tiles").innerHTML = [
+    ["Trading days", (D.measures.monthly.nsxusd.month.length / 12).toFixed(0) + " years", "Nov 2010 – Nov 2026, two indices"],
+    ["Valid target days", (f.valid_days.development + f.valid_days.validation + f.valid_days.holdout).toLocaleString("en-GB"), "Nasdaq-100, after the usable-day rule"],
+    ["Models compared", "9", "naive, GARCH-type and HAR-type"],
+    ["Trials run", "3", "all pre-registered, none tuned"],
+  ].map(([k, v, d]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
+  const M = D.measures.monthly;
+  const months = M.nsxusd.month;
+  const spx = Object.fromEntries(M.spxusd.month.map((m, i) => [m, M.spxusd.tv_vol[i]]));
+  lineChart($("#ch-monthly"), {
+    x: months, xType: "date", height: 300, endLabels: true,
+    series: [{name: "Nasdaq-100", short: "NSX", color: "--c1", values: M.nsxusd.tv_vol}, {name: "S&P 500", short: "SPX", color: "--c2", values: months.map(m => spx[m] ?? null)}],
+    shades: [{from: "2020-01-01", to: "2023-12-31", label: "Validation"}, {from: "2024-01-01", to: "2026-11-30", label: "Holdout"}],
+    yFmt: v => v + "%", tipFmt: v => v.toFixed(1) + "%", xFmt: s => s, yLabel: "Annualised volatility",
+  });
+  legend("#lg-monthly", [["Nasdaq-100", "--c1"], ["S&P 500", "--c2"]]);
+};
+
+RENDER.data = () => {
+  const R = D.data;
+  if (!rendered.has("data")) {
+    rendered.add("data");
+    pills("data", v => { $$("#data .subview").forEach(s => s.classList.toggle("on", s.id === v)); RENDER.data(); });
+    pills("cov", () => drawCov());
+  }
+  const regimes = [["both_standard", "Both on winter time"], ["both_summer", "Both on summer time"], ["us_only_summer", "Mismatch weeks"]];
+  $("#tb-reopen").innerHTML = table([{h: "Year", f: r => r.year}, ...regimes.map(([k, h]) => ({h, f: r => {
+    const v = r[k] || "–"; const off = k === "us_only_summer" && v.startsWith("17");
+    return `<span class="mono" style="${off ? "color:var(--bad);font-weight:600" : ""}">${v}</span>`; }}))], R.reopen.filter(r => r.year >= 2011));
+  const J = R.jobs.nsxusd, S = R.jobs.spxusd;
+  $("#jobs-n").textContent = `${J.days} first Fridays · 08:30–08:32: ${pct(J.share_0830, 0)} (NSX), ${pct(S.share_0830, 0)} (SPX) · 07:30: 0%`;
+  const bins = []; for (let mm = 420; mm < 600; mm += 5) bins.push(mm);
+  const count = (H, a) => H.minutes.reduce((s, m, i) => s + (m >= a && m < a + 5 ? H.counts[i] : 0), 0);
+  const hhmm = mm => `${String(Math.floor(mm / 60)).padStart(2, "0")}:${String(mm % 60).padStart(2, "0")}`;
+  barChart($("#ch-jobs"), {categories: bins.map(b => b % 30 === 0 ? hhmm(b) : ""), labels: bins.map(b => `${hhmm(b)}–${hhmm(b + 4)}`), height: 240,
+    series: [{name: "Nasdaq-100", color: "--c1", values: bins.map(b => count(J, b))}, {name: "S&P 500", color: "--c2", values: bins.map(b => count(S, b))}],
+    valueName: "First Fridays", yFmt: v => v});
+  const cal = R.calendar;
+  const sum = (c, k) => cal.filter(r => r.calendar === c).reduce((s, r) => s + (k ? (r[k] || 0) : (r.no_cash_session || 0) + (r.normal || 0) + (r.stops_early || 0)), 0);
+  $("#cal-h").textContent = `${sum("holiday") - sum("holiday", "normal")} / ${sum("holiday")}`;
+  $("#cal-e").textContent = `${sum("early_close") - sum("early_close", "normal")} / ${sum("early_close")}`;
+  $("#tb-cal").innerHTML = table([{h: "Index", f: r => SYM[r.symbol]}, {h: "Calendar says", f: r => r.calendar.replace("_", " ")},
+    {h: "Normal session", num: 1, f: r => r.normal || 0}, {h: "Stops early", num: 1, f: r => r.stops_early || 0}, {h: "No cash session", num: 1, f: r => r.no_cash_session || 0}], cal);
+  const order = ["development", "validation", "holdout"];
+  const C = R.carried.filter(r => r.delta_minutes === 5);
+  $("#tb-carried").innerHTML = table([{h: "Index", f: r => SYM[r.s]}, ...order.map(o => ({h: o[0].toUpperCase() + o.slice(1), num: 1, f: r => r[o] == null ? "–" : r[o].toFixed(2) + "%"}))],
+    ["nsxusd", "spxusd"].map(s => Object.assign({s}, ...C.filter(r => r.symbol === s).map(r => ({[r.split]: r.pct})))));
+  $("#tb-bars").innerHTML = table([{h: "Index", f: r => SYM[r.symbol]}, {h: "Month", f: r => r.month}, {h: "Bid, start label", num: 1, f: r => pct(r.start_bid, 0)},
+    {h: "Bid, end label", num: 1, f: r => pct(r.end_bid, 0)}, {h: "Mid, start label", num: 1, f: r => pct(r.start_mid, 0)}, {h: "Cash spread", num: 1, f: r => r.median_cash_spread.toFixed(2)}], R.bar_checks);
+  $("#tb-ratio").innerHTML = table([{h: "Index", f: r => SYM[r.symbol]}, {h: "Grid", f: r => r.delta_minutes + " min"}, {h: "Days", num: 1, f: r => r.count},
+    {h: "5th pct", num: 1, f: r => fmt(r.p5)}, {h: "Median", num: 1, f: r => fmt(r.p50)}, {h: "95th pct", num: 1, f: r => fmt(r.p95)}], R.tick_ratio);
+  drawCov();
+};
+function drawCov() {
+  const k = val("cov"), C = D.data.coverage_by_year;
+  const years = C.nsxusd.year.filter(y => y >= 2011);
+  const pick = s => years.map(y => C[s][k][C[s].year.indexOf(y)]);
+  barChart($("#ch-cov"), {categories: years.map(y => "'" + String(y).slice(2)), labels: years, height: 260,
+    series: [{name: "Nasdaq-100", color: "--c1", values: pick("nsxusd")}, {name: "S&P 500", color: "--c2", values: pick("spxusd")}],
+    valueName: k === "usable" ? "Usable days" : "Median coverage", tipFmt: v => v.toFixed(1) + "%", yFmt: v => v + "%"});
+  legend("#lg-cov", [["Nasdaq-100", "--c1"], ["S&P 500", "--c2"]]);
+}
+
+RENDER.measures = () => {
+  if (!rendered.has("measures")) { rendered.add("measures"); pills("sig", () => drawSig()); }
+  drawSig();
+  const F = D.measures.facts;
+  $("#facts").innerHTML = `
+    <div class="tile"><div class="k">Overnight move as a share of daily variance (development)</div><div class="v">${pct(F.nsxusd.overnight_share, 0)} · ${pct(F.spxusd.overnight_share, 0)}</div><div class="d">Nasdaq-100 · S&amp;P 500. A cash-only target would badly understate close-to-close risk, so the target adds the squared overnight return.</div></div>
+    <div class="tile"><div class="k">Days on which RV − BV is above zero</div><div class="v">${pct(F.nsxusd.jump_positive, 0)} · ${pct(F.spxusd.jump_positive, 0)}</div><div class="d">Real jumps are far rarer, so most "jumps" are noise between two estimates. This later made HAR-CJ the weakest HAR model.</div></div>`;
+};
+function drawSig() {
+  const k = val("sig"), S = D.measures.signature;
+  lineChart($("#ch-sig"), {x: S.nsxusd.delta, xType: "num", xTicks: S.nsxusd.delta, height: 280, markers: true, endLabels: true,
+    series: [{name: "Nasdaq-100", short: "NSX", color: "--c1", values: S.nsxusd[k]}, {name: "S&P 500", short: "SPX", color: "--c2", values: S.spxusd[k]}],
+    yFmt: v => v + "%", tipFmt: v => v.toFixed(2) + "%", xFmt: v => v + "-minute grid", xLabel: "Sampling interval (minutes)", yLabel: "Avg realised vol"});
+  legend("#lg-sig", [["Nasdaq-100", "--c1"], ["S&P 500", "--c2"]]);
+}
+
+RENDER.models = () => {
+  const H = D.models.har.nsxusd.M7;
+  const names = ["Daily", "Weekly", "Monthly"];
+  barChart($("#ch-coef"), {categories: names, height: 230, series: [{name: "Slope", color: "--c1", values: H.beta.slice(1)}],
+    valueName: "Coefficient", tipFmt: v => v.toFixed(3), valueLabels: () => true,
+    extra: (c, i) => `<div class="row"><span>95% interval</span><span>${(H.beta[i + 1] - 1.96 * H.se[i + 1]).toFixed(3)} to ${(H.beta[i + 1] + 1.96 * H.se[i + 1]).toFixed(3)}</span></div>`});
+  const [bd, bw, bm] = H.beta.slice(1);
+  const lags = Array.from({length: 30}, (_, i) => i + 1);
+  const w = lags.map(l => (l === 1 ? bd : 0) + (l <= 5 ? bw / 5 : 0) + (l <= 22 ? bm / 22 : 0));
+  barChart($("#ch-stairs"), {categories: lags.map(l => [1, 5, 10, 15, 22, 30].includes(l) ? String(l) : ""), labels: lags.map(l => `${l} day${l > 1 ? "s" : ""} back`), height: 230,
+    series: [{name: "Weight", color: "--c1", values: w}], valueName: "Weight", tipFmt: v => v.toFixed(4), yFmt: v => v.toFixed(2)});
+  const G = D.models.garch.nsxusd;
+  lineChart($("#ch-pers"), {x: G.M4.date, xType: "date", height: 260, endLabels: true,
+    series: [{name: "GARCH(1,1)", short: "GARCH", color: "--c2", values: G.M4.persistence}, {name: "GJR-GARCH", short: "GJR", color: "--c3", values: G.M5.persistence}],
+    yFmt: v => v.toFixed(2), tipFmt: v => v.toFixed(3), shades: [{from: "2020-01-01", to: "2023-12-31", label: "Validation"}, {from: "2024-01-01", to: "2026-11-30", label: "Holdout"}]});
+  legend("#lg-pers", [["GARCH(1,1)", "--c2"], ["GJR-GARCH", "--c3"]]);
+};
+
+RENDER.evaluation = () => {
+  const r = Array.from({length: 61}, (_, i) => +(0.25 + i * 0.0625).toFixed(4));
+  lineChart($("#ch-loss"), {x: r, xType: "num", xTicks: [0.25, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4], height: 250,
+    series: [{name: "QLIKE", color: "--c1", values: r.map(f => 1 / f - Math.log(1 / f) - 1)}, {name: "MSE", color: "--c2", values: r.map(f => (1 - f) ** 2)}],
+    yMin: 0, yFmt: v => v.toFixed(1), tipFmt: v => v.toFixed(3), xFmt: v => "forecast " + v, xLabel: "Forecast (target = 1)"});
+  legend("#lg-loss", [["QLIKE", "--c1"], ["MSE", "--c2"]]);
+};
+
+RENDER.results = () => {
+  if (!rendered.has("results")) {
+    rendered.add("results");
+    ["r-split", "r-sym", "r-h"].forEach(g => pills(g, () => drawResults()));
+    pills("p-sym", () => drawPaths());
+  }
+  drawResults(); drawPaths();
+};
+function drawResults() {
+  const split = val("r-split"), sym = val("r-sym"), h = val("r-h");
+  const R = D.results[split][sym][h];
+  const best = MODELS[R.qlike.indexOf(Math.min(...R.qlike))];
+  barChart($("#ch-qlike"), {categories: MODELS, labels: MODELS.map(m => `${m} · ${NAMES[m]}`), sublabels: MODELS.map(m => SHORT[m]), height: 280,
+    series: [{name: "Mean QLIKE", color: m => FAMILY(m), values: R.qlike}], faded: (c, i) => !R.in_mcs[i],
+    valueName: "Mean QLIKE", tipFmt: v => v.toFixed(3), valueLabels: c => c === best || c === "M4" || c === "M5" || c === "M7",
+    extra: (c, i) => `<div class="row"><span>MCS p-value</span><span>${fmt(R.mcs_p[i])}</span></div><div class="row"><span>In 90% MCS</span><span>${R.in_mcs[i] ? "yes" : "no"}</span></div>`});
+  forest($("#ch-forest"), R.ci.map(r => ({label: `${r.model_a} − ${r.model_b}`, mean: r.mean_diff, lo: r.ci_low, hi: r.ci_high})));
+  const reg = Object.keys(R.regimes).filter(k => R.regimes[k].some(v => v != null));
+  const show = ["M4", "M5", "M6", "M7", "M9"];
+  barChart($("#ch-reg"), {categories: reg.map(k => k[0].toUpperCase() + k.slice(1)), height: 260,
+    series: show.map((m, j) => ({name: NAMES[m], color: ["--c2", "--c3", "--cn", "--c1", "--c4"][j], values: reg.map(k => R.regimes[k][MODELS.indexOf(m)])})),
+    valueName: "Mean QLIKE", tipFmt: v => v.toFixed(3)});
+  legend("#lg-reg", show.map((m, j) => [NAMES[m], ["--c2", "--c3", "--cn", "--c1", "--c4"][j]]));
+  heatmap($("#ch-dm"), R.dm, MODELS);
+  $("#tb-results").innerHTML = table([{h: "Model", f: r => `<span class="mono">${r.m}</span> ${NAMES[r.m]}`}, {h: "Mean QLIKE", num: 1, f: r => fmt(r.q)},
+    {h: "Mean MSE, (%²)²", num: 1, f: r => fmt(r.mse, 2)}, {h: "MCS p", num: 1, f: r => fmt(r.p)}, {h: "In MCS", f: r => r.in ? '<span class="badge good">yes</span>' : '<span class="muted small">no</span>'},
+    {h: "MZ slope", num: 1, f: r => fmt(r.b, 2)}], MODELS.map((m, i) => ({m, q: R.qlike[i], mse: R.mse[i], p: R.mcs_p[i], in: R.in_mcs[i], b: R.mz_b[i]})), {hl: r => r.m === best});
+  const V = D.results[split].nsxusd["1"].verdict;
+  const crit = [["1_lower_mean_qlike", "Lower mean QLIKE than random walk, GARCH and GJR"], ["2_dm_significant_holm", "Significant against all three (Holm)"], ["3_in_mcs_garch_out", "In the MCS with both GARCH models out"]];
+  const win = V.some(v => v.wins);
+  $("#verdict-box").innerHTML = `<div class="card" style="margin-bottom:16px"><div class="card-head"><h3>Pre-registered verdict · ${split === "validation" ? "validation" : "holdout"}, Nasdaq-100, 1 day</h3>
+    <span class="badge ${win ? "good" : "bad"}">${win ? "HAR beats GARCH" : "HAR beats GARCH: not shown"}</span></div>
+    <div class="grid g2" style="margin-top:10px">${V.map(v => `<div><b>${v.model} · ${NAMES[v.model]}</b>${crit.map(([k, t]) =>
+      `<div class="check"><span class="mark ${v[k] ? "y" : "n"}">${v[k] ? "✓" : "✕"}</span><div class="small">${t}${k.startsWith("2") ? `<div class="muted">Holm p: vs M1 ${fmt(v.holm_p_vs_M1)}, vs M4 ${fmt(v.holm_p_vs_M4)}, vs M5 ${fmt(v.holm_p_vs_M5)}</div>` : ""}</div></div>`).join("")}</div>`).join("")}</div></div>`;
+}
+function drawPaths() {
+  const s = val("p-sym"), P = D.results.paths[s];
+  lineChart($("#ch-paths"), {x: P.month, xType: "date", height: 300, endLabels: true,
+    series: [{name: "Target", short: "Target", color: "--text-3", values: P.target, width: 2.5}, {name: "GARCH(1,1)", short: "GARCH", color: "--c2", values: P.M4},
+             {name: "GJR-GARCH", short: "GJR", color: "--c3", values: P.M5}, {name: "HAR, logs", short: "HAR", color: "--c1", values: P.M7}],
+    shades: [{from: "2024-01-01", to: "2026-11-30", label: "Holdout"}], yFmt: v => v + "%", tipFmt: v => v.toFixed(1) + "%", yLabel: "Annualised volatility"});
+  legend("#lg-paths", [["Target", "--text-3"], ["GARCH(1,1)", "--c2"], ["GJR-GARCH", "--c3"], ["HAR, logs", "--c1"]]);
+}
+
+RENDER.voltarget = () => {
+  if (!rendered.has("vt")) { rendered.add("vt"); ["v-split", "v-sym", "v-models"].forEach(g => pills(g, () => drawVt())); }
+  drawVt();
+};
+function drawVt() {
+  const V = D.voltarget[val("v-split")][val("v-sym")], show = val("v-models").split(",");
+  const M = Object.fromEntries(V.measures.map(r => [r.model, r]));
+  const col = {M1: "--cn", M3: "--c4", M4: "--c2", M7: "--c1"};
+  const g = V.gain, sig = g.ci_low > 0 || g.ci_high < 0;
+  $("#vt-tiles").innerHTML = [
+    ["Tracking gap, GARCH", pct(M.M4.rmse_vs_target, 2), "RMSE of 22-day vol vs 10%"],
+    ["Tracking gap, HAR", pct(M.M7.rmse_vs_target, 2), "RMSE of 22-day vol vs 10%"],
+    ["Months outside 8–12%", `${pct(M.M4.share_months_outside_8_12, 0)} · ${pct(M.M7.share_months_outside_8_12, 0)}`, "GARCH · HAR"],
+    ["Pre-registered gain", sig ? "Significant" : "None", `interval ${(g.ci_low * 1e4).toFixed(2)} to ${(g.ci_high * 1e4).toFixed(2)} (×10⁻⁴)${sig && g.gain < 0 ? ", favours GARCH" : ""}`],
+  ].map(([k, v, d]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
+  lineChart($("#ch-vt"), {x: V.rolling.date, xType: "date", height: 300, band: [8, 12], refLine: 10, endLabels: true,
+    series: show.map(m => ({name: NAMES[m], short: m === "M7" ? "HAR" : m === "M4" ? "GARCH" : NAMES[m], color: col[m], values: V.rolling[m], width: show.length > 2 ? 1.5 : 2})),
+    yFmt: v => v + "%", tipFmt: v => v.toFixed(1) + "%", yLabel: "Realised volatility"});
+  legend("#lg-vt", show.map(m => [NAMES[m], col[m]]));
+  $("#tb-vt").innerHTML = table([{h: "Forecast", f: r => `<span class="mono">${r.model}</span> ${NAMES[r.model]}`}, {h: "Gap to 10%", num: 1, f: r => pct(r.rmse_vs_target, 2)},
+    {h: "Months outside 8–12%", num: 1, f: r => pct(r.share_months_outside_8_12, 0)}, {h: "Realised vol", num: 1, f: r => pct(r.realised_vol)},
+    {h: "Max drawdown", num: 1, f: r => pct(r.max_drawdown)}, {h: "Sharpe", num: 1, f: r => fmt(r.sharpe, 2)}, {h: "Turnover / yr", num: 1, f: r => fmt(r.turnover_per_year, 1)},
+    {h: "Costs / yr", num: 1, f: r => pct(r.costs_per_year, 2)}], V.measures, {hl: r => r.model === "M4"});
+}
+
+const DECISIONS = [
+  ["D002", "Fixed data splits", "Development to 2019, validation 2020–2023, holdout 2024–2026, fixed before any analysis.", ["Three periods, holdout used once"], ["Choosing periods after seeing results", "A single train/test split"], "Picking the test period afterwards would let luck pass as skill."],
+  ["D006", "File clock", "New York time to 2018, then switching on European dates.", ["Rule found from the 18:00 reopen, confirmed by the 08:30 jobs report"], ["The vendor's fixed UTC−5", "Plain New York time throughout"], "Fixed UTC−5 would put every summer reopen at 17:00; it is not there."],
+  ["D007", "Trading day and early closes", "Overnight period plus cash session; early-close days kept and flagged.", ["Keep 210-minute sessions with a flag"], ["Mark early closes unusable (holes in HAR averages)", "Scale RV by 390/210 (invents data)"], "The missing afternoon falls into the next overnight return, so no risk is lost."],
+  ["D008", "Usable-day rule", "R3: ≥80% of minutes, no gap over 15, fresh prices at both ends.", ["Judge outages by the longest gap"], ["R1: ≥95% coverage (drops a third of SPX development days)", "R2 and R4: tighter or looser gap limits"], "Scattered missing minutes are unchanged prices; long gaps are real outages."],
+  ["D009", "Main index", "Nasdaq-100 main, S&P 500 as the robustness check.", ["Near-complete data in every year"], ["S&P 500 as main (sparser quotes before 2018)"], "Consistent data quality across the whole sample."],
+  ["D010", "Duplicate bars", "Exact copies kept once; conflicting minutes dropped.", ["Treat a conflicting minute as missing"], ["Keep the first or last version (a guess)", "Average them (invents a price)"], "There is no basis for choosing between two prices for one minute."],
+  ["D011", "Valid target", "A target counts only if the day is usable and both overnight prices are fresh.", ["usable and overnight_ok"], ["The usable flag alone (stale overnight returns)"], "The overnight return also needs the previous day's close."],
+  ["D013", "Sampling interval", "Subsampled 5-minute realised variance, frozen.", ["Smallest flat interval on the main index"], ["5 minutes on one grid (noisier)", "10 minutes subsampled (less precise)"], "Same bias as one grid, less noise; same interval for both indices."],
+  ["D014", "Pre-registration choices", "Normal quasi-likelihood; common evaluation sample; Holm adjustment; costs of half spread + 1 bp.", ["Conservative, standard choices"], ["Student-t GARCH", "Jump significance test in HAR-CJ", "Judging M6 and M7 without adjustment"], "Simple, explainable, and resistant to data snooping."],
+  ["D015", "Freeze", "Pre-registration signed and tagged before any forecast was scored.", ["Git tag pre-registration"], ["Adjusting models after validation"], "Every later change would be a counted trial; none was made."],
+  ["D016", "Holdout run", "One run of the frozen pipeline, tagged holdout-run.", ["Report whatever it shows"], ["Rescaling HAR after seeing its low level"], "Tuning on validation or holdout would invalidate both."],
+];
+RENDER.decisions = () => {
+  $("#decision-list").innerHTML = DECISIONS.map(([id, t, what, yes, no, why]) => `<div class="decision"><div class="id">${id}</div><div><h3>${t}</h3><div class="muted small">${what}</div>
+    <div class="choice"><div class="yes"><div class="t">Chosen</div><ul>${yes.map(x => `<li>${x}</li>`).join("")}</ul></div><div class="no"><div class="t">Rejected</div><ul>${no.map(x => `<li>${x}</li>`).join("")}</ul></div></div>
+    <p class="small" style="margin:10px 0 0"><b>Why:</b> <span class="muted">${why}</span></p></div></div>`).join("");
+};
+
+const NOTES = [
+  ["01-basics.md", "1 · Basics", "Returns, volatility and the stylised facts", ["Log returns add up over time", "Variance adds; volatility grows with √time", "Clustering, fat tails, leverage, mean reversion, long memory"]],
+  ["02-realised-measures.md", "2 · Realised measures", "Measuring a day's variance from intraday data", ["RV, bipower variation, jumps, semivariances", "Microstructure noise and the signature plot", "Subsampling; the total-variance target"]],
+  ["03-garch.md", "3 · GARCH", "EWMA, ARCH and GARCH", ["Persistence, long-run level, half-life", "Multi-step forecasts; GJR for bad news", "Quasi-maximum likelihood"]],
+  ["04-har.md", "4 · HAR", "The heterogeneous market hypothesis", ["Daily, weekly, monthly averages", "OLS, Newey–West, logs and bias correction", "HAR-CJ and SHAR"]],
+  ["05-forecast-evaluation.md", "5 · Evaluation", "Telling a real difference from luck", ["QLIKE and MSE; robustness", "Diebold–Mariano, Model Confidence Set", "Block bootstrap, data snooping"]],
+  ["data-1-time-zones.md", "Data 1", "Time zones and the file clock", ["UTC, summer time, mismatch weeks", "Non-existent and ambiguous times", "Testing a vendor's clock"]],
+  ["data-2-trading-days.md", "Data 2", "Trading days, holidays and early closes", ["Overnight plus cash session", "NYSE rules and Easter", "Checking a calendar against data"]],
+  ["data-3-coverage.md", "Data 3", "Missing data and the usable-day rule", ["Skipping vs bridging gaps", "Outages vs unchanged prices", "Fixing the rule in advance"]],
+  ["data-4-sampling-grids.md", "Data 4", "Sampling grids and previous-tick prices", ["When a bar's price is known", "Why interpolation is look-ahead", "Staleness bookkeeping"]],
+  ["data-5-ticks-bid-mid.md", "Data 5", "Bid against mid", ["How the bars were built", "When the bid adds noise", "What the check cannot see"]],
+];
+const QUESTIONS = [
+  ["Why can volatility be forecast when returns cannot?", "Volatility clusters: the direction of tomorrow's move is close to a coin toss, but the size of moves persists, so squared returns are strongly autocorrelated."],
+  ["Why use realised variance instead of the squared daily return?", "The squared return is unbiased but has about 141% relative error; 78 five-minute returns cut that to about 16%."],
+  ["What does a volatility signature plot show?", "Average realised variance against sampling interval. Noise inflates RV at short intervals; choose the smallest interval where the plot is flat, on in-sample data."],
+  ["Why does HAR mimic long memory with only four parameters?", "Overlapping daily, weekly and monthly averages give past days stepped weights that fall fast then slowly, approximating hyperbolic decay."],
+  ["Why is QLIKE the primary loss?", "It is robust to proxy noise, depends only on the ratio of target to forecast, and penalises under-forecasting more, which suits risk management."],
+  ["Why does Diebold–Mariano need a long-run variance?", "Loss differences are autocorrelated (volatile weeks, overlapping targets), so a plain standard error would be too small."],
+  ["Here HAR scored better on QLIKE but GARCH targeted volatility better. How?", "QLIKE rewards timing and shape; targeting rewards the right average level. HAR's average forecast ran below the target, so its positions were too large."],
+  ["Why pre-register and use the holdout once?", "Choosing models, criteria or periods after seeing results lets chance look like skill; a single frozen holdout run is an honest final test."],
+];
+RENDER.learning = () => {
+  $("#notes").innerHTML = NOTES.map(([f, tag, t, pts]) => `<div class="card note-card"><span class="tag">${tag}</span><h3 style="margin:0">${t}</h3><ul>${pts.map(p => `<li>${p}</li>`).join("")}</ul><a class="small" href="../docs/learning/${f}">Open the note →</a></div>`).join("");
+  $("#questions").innerHTML = QUESTIONS.map(([q, a]) => `<details class="q"><summary>${q}</summary><div>${a}</div></details>`).join("");
+};
+RENDER.reproduce = () => {};
+
+/* ================================================================ boot */
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem("rv-theme", t); } catch (e) {}
+  rendered.delete("redraw"); route();
+}
+(function init() {
+  let t = null; try { t = localStorage.getItem("rv-theme"); } catch (e) {}
+  document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  $("#built").textContent = "Built " + D.built;
+  buildNav();
+  $("#theme").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+  $("#menu").addEventListener("click", () => $("#side").classList.toggle("open"));
+  addEventListener("hashchange", route);
+  let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(route, 150); });
+  route();
+})();
+</script>
+</body>
+</html>

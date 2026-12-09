@@ -39,5 +39,5 @@ addopts = "-ra"
 
 [tool.ruff.lint.per-file-ignores]
 # Matrix notation (X, Z) is the standard in regression code.
-"src/realised_vol/{har,walkforward,evaluate}.py" = ["N803", "N806"]
+"src/realised_vol/{har,walkforward,evaluate,site}.py" = ["N803", "N806"]
 "tests/test_{har,walkforward,evaluate}.py" = ["N803", "N806"]

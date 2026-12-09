@@ -23,6 +23,20 @@ target?
 - The volatility-targeting step is a research exercise that measures what the
   forecasts are worth. It is not a trading strategy.
 
+## Project website
+
+`site/index.html` is a self-contained page that walks through the whole
+project: the data pipeline, realised measures, models, the evaluation design,
+results with interactive charts, volatility targeting, every decision with the
+alternatives rejected, and the learning notes. Open it in a browser (no server
+needed). Rebuild it from the results with:
+
+```bash
+uv run python -m realised_vol.site
+```
+
+It embeds only aggregated results, no raw data.
+
 ## Setup
 
 Requires [uv](https://docs.astral.sh/uv/).
