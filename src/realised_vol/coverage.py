@@ -97,7 +97,7 @@ def run(symbol: str) -> pd.DataFrame:
     return cov
 
 
-# The usable-day rule, fixed by the owner before any realised variance was
+# The usable-day rule, fixed before any realised variance was
 # computed (decision D008): rule R3.
 MIN_COVERAGE = 0.80
 MAX_GAP_MINUTES = 15

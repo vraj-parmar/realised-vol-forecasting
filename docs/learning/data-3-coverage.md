@@ -105,7 +105,7 @@ minutes of 09:29 and of the close, so that the overnight return exists.
 
 | Rule | Minimum coverage | Longest gap at most |
 |---|---|---|
-| R1 (from the brief) | 95% | 15 minutes |
+| R1 (strictest) | 95% | 15 minutes |
 | R2 | 80% | 10 minutes |
 | **R3** | **80%** | **15 minutes** |
 | R4 | 80% | 30 minutes |

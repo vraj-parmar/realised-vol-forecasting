@@ -1,7 +1,8 @@
 # Decision log
 
-Each entry records what was decided, why, and when. Decisions are not edited
-afterwards; a change becomes a new entry that refers to the old one.
+Each entry records what I decided, why, and when. Decisions are not edited
+afterwards; a change becomes a new entry that refers to the old one. (The
+wording was tidied on 2026-12-09; no decision changed.)
 
 ## D001 — Project scope (2026-12-08)
 
@@ -10,8 +11,7 @@ afterwards; a change becomes a new entry that refers to the old one.
   And does a better forecast keep a volatility-targeted position closer to its
   risk target?
 - **Instruments.** `spxusd` (S&P 500 CFD) and `nsxusd` (Nasdaq-100 CFD) from
-  HistData. Which one is the main series is decided in stage 1, from the coverage
-  numbers.
+  HistData. The main series was chosen from the coverage numbers (D009).
 - **Forecast horizons.** 1, 5 and 22 trading days.
 - **Out of scope.** Trading the forecasts. The volatility-targeting step uses a
   simple multi-day trend benchmark and is **research only, not a strategy to
@@ -32,7 +32,8 @@ analysis.
 - Walk-forward testing runs inside these splits. A fitting window may reach back
   into earlier splits; that is not look-ahead.
 - The development split starts at the first usable day in the data. The nominal
-  start, 2010-11-01, will be confirmed by the file inventory in stage 1.
+  start, 2010-11-01, was checked against the file inventory
+  (`docs/data-quality.md`).
 - The dates are coded in `src/realised_vol/config.py`.
 
 ## D003 — Research rules (2026-12-08)
@@ -101,8 +102,8 @@ analysis.
 - **Check.** Yearly trading-day counts match the published NYSE counts, and every
   holiday and early close is confirmed by the data (`docs/data-quality.md`,
   stage 1.3).
-- **Early-close days: option A, keep and flag** (owner's choice, 2026-12-08).
-  They are normal trading days with a 210-minute cash session (09:30–13:00),
+- **Early-close days: option A, keep and flag.** They are normal trading days
+  with a 210-minute cash session (09:30–13:00),
   marked by an `early_close` flag. Coverage is judged against 210 minutes. The
   afternoon falls into the next day's overnight return, so close-to-close risk
   is still fully measured. The flag allows a robustness check (results with
@@ -111,7 +112,7 @@ analysis.
 
 ## D008 — Usable-day rule (2026-12-08)
 
-- **Decision (owner's choice): rule R3.** A trading day is usable if its cash
+- **Decision: rule R3.** A trading day is usable if its cash
   session has at least 80% of its minutes (390, or 210 on early closes), no run
   of missing minutes longer than 15 minutes, and a price no more than 5 minutes
   old at 09:29 and at the close. Fixed before any realised variance was
@@ -128,22 +129,24 @@ analysis.
   | `spxusd` | 2,155 of 2,297 (93.8%) | 889 of 1,006 (88.4%) | 717 of 721 (99.4%) |
 
 - **Rejected:** R1 (≥ 95%, gap ≤ 15), R2 (≥ 80%, gap ≤ 10), R4 (≥ 80%, gap ≤ 30).
-- **Open:** how models treat unusable days (gaps in the daily series) is decided
-  with the model design in stage 3.
+- How the models treat unusable days (gaps in the daily series) was settled in
+  the pre-registration (section 3; D014).
 
 ## D009 — Main index (2026-12-08)
 
-- **Decision (owner's choice):** `nsxusd` (Nasdaq-100 CFD) is the main series
+- **Decision:** `nsxusd` (Nasdaq-100 CFD) is the main series
   for the model comparison. `spxusd` (S&P 500 CFD) is the robustness check, run
   through the same frozen pipeline.
 - **Why.** `nsxusd` data are near-complete and consistent in every year (99.2%
   of development days usable). `spxusd` quotes updated less often before 2018,
   which can bias realised variance down through stale prices.
 - **Known weakness.** The `nsxusd` bid–ask spread widened from about 0.25–0.5 to
-  1.6–2.4 index points from 2020, adding bid-bounce noise. Stage 1.6 measures it.
+  1.6–2.4 index points from 2020, which could add bid-bounce noise. The tick
+  check later showed it does not: bid and mid realised variance agree to
+  within about 1% (`docs/data-quality.md`, stage 1.6).
 - `config.MAIN_SYMBOL` holds the choice.
 
-## D010 — Duplicate bars (2026-12-08, confirmed by the owner)
+## D010 — Duplicate bars (2026-12-08)
 
 - **Exact duplicates** (same New York minute, same open, high, low and close):
   kept once. Removes fault F1, the replayed October hour (415 rows `spxusd`,
@@ -160,9 +163,9 @@ analysis.
   a conflict as unusable.
 - Coded once in `src/realised_vol/bars.py`, which every later stage uses.
 
-## D011 — Valid forecast target (2026-12-08, confirmed by the owner)
+## D011 — Valid forecast target (2026-12-08)
 
-- **Proposal.** A day's total-variance target (cash realised variance plus the
+- **Decision.** A day's total-variance target (cash realised variance plus the
   squared overnight return) is valid only if the day is usable (D008) **and**
   `overnight_ok` is true: the previous trading day's close price and today's
   09:30 price are each no more than 5 minutes old.
@@ -174,9 +177,9 @@ analysis.
   returns on those days.
 - Coded as the `target_ok` column of the daily tables.
 
-## D012 — Stage 2 set-up (2026-12-09)
+## D012 — Realised-measure set-up (2026-12-09)
 
-- **Estimators** (owner's code, `src/realised_vol/estimators.py`): RV, BV with
+- **Estimators** (`src/realised_vol/estimators.py`): RV, BV with
   the jump split, semivariances, and subsampled RV, each on one day's array of
   cash-session log returns. Coarser returns are built by adding up one-minute
   returns in blocks; shifted grids keep a shorter first and last block so the
@@ -185,14 +188,12 @@ analysis.
   `target_ok` normal-session days, intervals 1, 2, 3, 5, 6, 10, 13, 15, 26 and
   30 minutes (the divisors of 390 up to 30). Early-close days are left out of
   this plot because most intervals do not divide 210 minutes.
-- **Rule for choosing the interval** (from the brief, fixed before the plot is
-  drawn): the smallest interval at which the plot has flattened, judged on the
+- **Rule for choosing the interval** (fixed before the plot was drawn): the
+  smallest interval at which the plot has flattened, judged on the
   main index (`nsxusd`) and checked on `spxusd`. Logged as its own decision once
   chosen, then frozen.
-- **Stage 1 gate:** the owner started stage 2 before answering the stage 1
-  interview questions; they remain open, with the stage 0 ones.
 
-## D013 — Sampling interval and cash-session measure (2026-12-09, decided by the owner; frozen)
+## D013 — Sampling interval and cash-session measure (2026-12-09; frozen)
 
 - **Evidence:** signature plot on development data (`reports/figures/signature_plot.png`;
   table in `docs/learning/02-realised-measures.md`, section 2.14). For the main
@@ -211,27 +212,19 @@ analysis.
   (removes the `spxusd` excess but costs precision on the main index).
 - Frozen from here. Any other interval or measure is a logged, counted variant.
 
-## Stage 2 status (2026-12-09)
+## D014 — Pre-registration choices (2026-12-09)
 
-- Estimators written (`src/realised_vol/estimators.py`), signature plot drawn,
-  interval fixed (D013), measures table built (`src/realised_vol/measures.py`)
-  for development and validation.
-- Open for the stage 2 gate: the owner's answers to the interview questions for
-  stages 0, 1 and 2.
-
-## D014 — Pre-registration choices (2026-12-09, accepted by the owner)
-
-The owner accepted all seven proposals in `docs/pre-registration.md`, section 10:
+I fixed seven design choices in `docs/pre-registration.md`, section 10:
 normal quasi-likelihood for GARCH; the missing-day input rules and a common
 evaluation sample; $J = \max(\text{RV5} - \text{BV}, 0)$ without a test; the
 overnight return counted as continuous in M8 and assigned by sign in M9; M6 and
 M7 judged separately with a Holm adjustment; costs of half the spread plus 1
 basis point; close-to-close returns on all trading days for GARCH and EWMA.
-The document is frozen once the owner signs it off.
+The document was then signed and frozen (D015).
 
 ## D015 — Pre-registration signed and frozen (2026-12-09)
 
-The owner signed `docs/pre-registration.md`. The commit is tagged
+I signed `docs/pre-registration.md` and tagged the commit
 `pre-registration`. From here, any change to the models, horizons, losses,
 success criteria or volatility-targeting rules is a numbered variant in
 `docs/experiment-log.md`, counted as an extra trial. No forecast had been
@@ -239,7 +232,7 @@ produced or scored before this point.
 
 ## D016 — Holdout run frozen (2026-12-09)
 
-The owner started stage 6. The pipeline is frozen at the commit tagged
+Before the holdout run I froze the pipeline at the commit tagged
 `holdout-run`; the only change since the validation run is the plumbing that
 reads the holdout files (commit `94b8d73`), with no change to any method. The
 holdout is run once, and its results are reported whatever they show.

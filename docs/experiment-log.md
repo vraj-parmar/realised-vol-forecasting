@@ -18,7 +18,7 @@ below as it happens.
 
 ### 2026-12-09: models M1–M5 on development origins
 
-Run before the owner's HAR and loss code existed; no losses computed. Checks
+Run before the HAR and loss code existed; no losses computed. Checks
 only that the harness works and the forecasts are sensible.
 
 | | `nsxusd` | `spxusd` |

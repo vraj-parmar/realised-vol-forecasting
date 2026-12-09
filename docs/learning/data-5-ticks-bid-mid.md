@@ -123,7 +123,86 @@ whole project is chosen from that plot, and frozen.
 
 ---
 
-## D5.5 Summary in four lines
+## D5.5 Is a CFD bid price a fair stand-in for the index?
+
+### The idea
+
+The question is about the **index**, but the data are **CFD bid quotes** from
+a broker feed. They are not the index itself, not exchange futures, and not
+trades. So, is this a fair proxy, and where does it fall short?
+
+The short answer: it is a good proxy for **measuring and forecasting
+volatility**, which depends only on **returns**. It is a weaker proxy for
+anything that depends on the **price level** or on **trading** in it.
+
+### Why it is acceptable here
+
+1. **The CFD follows the futures market, which tracks the index closely.**
+   Index CFDs are usually priced from the index futures and kept close to the
+   index level. The data carry the futures market's fingerprints: the daily
+   reopen at 18:00 New York time (data note 1) and the stop at about 13:15 on
+   early-close days (data note 2). Futures and the index move together
+   almost one for one during the cash session.
+2. **Volatility depends on returns, not on the level.** If the CFD sits a
+   steady $b$ points away from the index $P$, its log return is about the
+   index return times $P/(P+b)$. Example: the index at 15,000 and a gap of
+   50 points gives 15,000 / 15,050 = 0.9967 on returns, so about 0.7% on
+   variance. That is small, and it scales every model's target alike, so the
+   model ranking does not change.
+3. **The bid adds almost no noise** (section D5.3): bid and mid realised
+   variance agree to within about 1% on 90% of days.
+4. **The bars are what they claim to be** (section D5.2): rebuilt from ticks,
+   they match 100% of the minute bars.
+5. **Noise is small at 5 minutes** (note 2, section 2.14): the signature plot
+   for `nsxusd` is flat from 5 minutes, only +0.3% above its plateau.
+6. **Near 24-hour quotes** give a clean overnight return from the 16:00 close
+   to the 09:30 open, which the target needs. The cash index itself has no
+   prices overnight.
+7. **It is free, long and fine-grained:** one-minute bars from 2010 to 2026.
+   Exchange tick data for futures or the index components cost money.
+
+### Where it falls short
+
+- **No direct check against the index.** I never compared the CFD with the
+  official index or with futures prices. Every check above compares the
+  vendor's data with itself (ticks against bars, bid against mid). A level or
+  timing difference shared by all of the vendor's data would not show up.
+- **Quotes, not trades.** There is no volume, and the broker may filter or
+  smooth its quotes. That would make intraday moves look calmer than they
+  were, and the signature plot cannot detect smoothing that happens at every
+  interval.
+- **Undocumented source.** HistData does not say which broker or feed the
+  quotes come from, and its own documented clock (fixed UTC−5) turned out to be
+  wrong (decision D006). Each property had to be tested, not assumed.
+- **Futures, not the index.** If the CFD follows the futures market, it
+  behaves like a **traded** price. The computed index is partly stale in its
+  first minutes, because not every share has traded by 09:30. So my realised
+  variance belongs to the tradable market, not to the published index number.
+  For forecasting tradable risk, that is arguably the better target.
+- **Rolls and adjustments not checked.** If the broker's price is moved when
+  the futures contract rolls each quarter, or for dividends and financing, it
+  could add small artificial jumps. I did not test for this.
+- **Outages.** In 2023, hours of data are missing on about 44% of days
+  (fault F7), which cut the validation sample by about 12%.
+- **Costs are retail costs.** The trading costs in the volatility-targeting
+  step use this CFD's spread. An institution trading futures would pay less,
+  so the cost figures do not carry over.
+- **The results describe this instrument.** Before claiming them for the
+  index in general, I would rerun the frozen pipeline on exchange futures data
+  (E-mini Nasdaq-100 and S&P 500).
+
+### How I would check it with more time
+
+- Compare the CFD's daily 16:00 bid with the published daily index close, for
+  example from a free daily series. If the gap is steady and small, the level
+  is sound; jumps in the gap would point to rolls or adjustments.
+- Compare daily realised variance from the CFD with that from futures minute
+  data over one overlapping year. A ratio near 1 with high correlation would
+  confirm the proxy for this purpose.
+
+---
+
+## D5.6 Summary in five lines
 
 1. A tick is one quote update; the mid is halfway between bid and ask.
 2. Rebuilding bars from ticks confirms the minute bars use **bid** prices and
@@ -131,10 +210,13 @@ whole project is chosen from that plot, and frozen.
 3. Bid and mid realised variance agree within about 1% on 90% of days, because
    the spread rarely changes; quoting on the bid alone adds almost no noise.
 4. Other microstructure noise is measured separately with the signature plot.
+5. The CFD is a fair proxy for **index volatility** (returns track the futures
+   and index closely), but it was never checked against the index itself, and
+   it is a quote feed, not trades.
 
 ---
 
-## D5.6 Interview questions
+## D5.7 Interview questions
 
 **Q1.** Why can using bid prices instead of mid prices inflate realised
 variance, and when does it not?
@@ -168,5 +250,22 @@ Not by itself. What matters for returns is whether the spread changes, not its
 size. In this data the spread is nearly constant, so bid and mid realised
 variance agree to within about 1%. A wider spread matters for trading costs,
 which enter the volatility-targeting step, but not for measuring volatility.
+
+</details>
+
+**Q4.** Your data are CFD bid quotes, not the index. Why is that acceptable,
+and where does it fall short?
+
+<details><summary>Answer</summary>
+
+Acceptable because volatility depends on returns, and the CFD follows the index
+futures, which move almost one for one with the index; a steady level gap
+barely changes returns. My own checks support it: the bars match the ticks
+exactly, bid and mid realised variance agree within about 1%, and noise is
+small at 5 minutes. It falls short because I never compared it with the
+official index or futures, it is a broker quote feed with no volume and an
+undocumented source, possible roll or dividend adjustments were not tested,
+2023 has outages, and the costs are retail. I would confirm the results on
+exchange futures data before generalising them.
 
 </details>

@@ -65,7 +65,7 @@ and the alternatives rejected: `docs/decision-log.md`. Every trial:
 project: the data pipeline, realised measures, models, the evaluation design,
 results with interactive charts, volatility targeting, implied volatility and
 the wider field, every decision with the alternatives rejected, the learning
-notes and a 58-question interview drill. Open it in a browser (no server
+notes and a 59-question interview drill. Open it in a browser (no server
 needed). Rebuild it from the results with:
 
 ```bash

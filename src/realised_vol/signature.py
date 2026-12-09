@@ -4,9 +4,9 @@ Average realised variance against the sampling interval (note 2, section 2.6).
 Noise makes RV rise as the interval shrinks; the smallest interval at which
 the line has flattened is the one to fix.
 
-Uses the owner's estimators (``estimators.aggregate_returns``,
-``realised_variance`` and ``subsampled_rv``), so it runs once those are
-written. Run with ``uv run python -m realised_vol.signature``.
+Uses the project's estimators (``estimators.aggregate_returns``,
+``realised_variance`` and ``subsampled_rv``). Run with
+``uv run python -m realised_vol.signature``.
 
 - Days: development split, ``target_ok`` (D011), normal sessions only. The
   intervals must divide 390 minutes; most do not divide the 210-minute

@@ -151,8 +151,8 @@ jump still leaks in through its two neighbours (the two products of 0.20). With
 more, smaller returns the leak shrinks, and it disappears as $\Delta \to 0$. In
 practice, small "jumps" from $\text{RV} - \text{BV}$ are often just noise, which is
 why jump **tests** exist that only count $J$ when it is statistically
-significant. Whether M8 uses such a test is decided in the pre-registration
-(stage 3).
+significant. In this project M8 uses the simple split without a test
+(pre-registration, section 10), a known weakness.
 
 ---
 
@@ -234,7 +234,7 @@ biased; coarse grids, unbiased but noisier.
 The tool for choosing $\Delta$. Plot the **average RV** over many days against the
 grid spacing $\Delta$, from 1 to 30 minutes. If noise matters, the line **rises**
 as $\Delta$ gets small. Where it **flattens**, noise no longer matters. The rule
-fixed in the brief: choose the **smallest** $\Delta$ at which the plot is flat,
+fixed in advance: choose the **smallest** $\Delta$ at which the plot is flat,
 using **development data only**, and freeze it before any model comparison. In
 the literature this is very often 5 minutes, and Liu, Patton and Sheppard
 (2015) found that 5-minute RV is hard to beat across many assets.
@@ -481,5 +481,5 @@ matter for the models (stage 3):
   without it would badly understate close-to-close risk.
 - **RV − BV is above zero on about 3 days in 4** (74% and 77%). Real jumps are
   far rarer than that, so most of these "jumps" are chance differences between
-  two noisy estimates (section 2.4). This supports using a jump **test** in
-  model M8, to be decided in the pre-registration.
+  two noisy estimates (section 2.4). A jump **test** would fix this; the
+  pre-registration kept the simple split for M8, so its jump input is noisy.

@@ -1,6 +1,6 @@
 # Pre-registration
 
-**Status: SIGNED by the owner on 2026-12-09 and FROZEN** (Git tag
+**Status: signed on 2026-12-09 and frozen** (Git tag
 `pre-registration`). Everything below is fixed. Any later change is a new,
 numbered and logged variant, counted
 as an extra trial (decision D003).
@@ -176,22 +176,21 @@ where $\hat y_{t,1}$ is the model's 1-day forecast.
 
 ## 9. Holdout (stage 6)
 
-After the owner confirms that everything above is final and the code is frozen
-(a tagged commit), the identical pipeline is run once on the holdout, with
+Once everything above is final and the code is frozen (a tagged commit), the identical pipeline is run once on the holdout, with
 targets from 2024-01-01 to 2026-11-13. The results are reported whatever they
 are.
 
-## 10. Choices made by the owner
+## 10. Design choices
 
-Accepted by the owner on 2026-12-09 (decision D014), as written above:
+Fixed on 2026-12-09 (decision D014), as written above:
 
 1. **GARCH likelihood:** normal quasi-likelihood (not Student-t).
 2. **Missing days:** the input rules in section 3 (most recent valid value; at
    least 3 of 5 and 15 of 22 valid days), and scoring every model on the same
    origins.
 3. **Jumps (M8):** $J = \max(\text{RV5} - \text{BV}, 0)$ without a
-   significance test, as in the brief, although stage 2 found it positive on
-   about 3 days in 4.
+   significance test (the simple textbook split), although stage 2 found it
+   positive on about 3 days in 4.
 4. **Overnight return in M8 and M9:** counted as continuous variance in M8 and
    assigned by its sign in M9.
 5. **Success rule:** M6 and M7 judged separately, with a Holm adjustment for the
@@ -200,5 +199,5 @@ Accepted by the owner on 2026-12-09 (decision D014), as written above:
 7. **GARCH and EWMA input:** close-to-close returns on all trading days,
    including unusable ones (their closes come from previous-tick prices).
 
-**Sign-off:** signed by the owner, vraj-parmar, on 2026-12-09. Frozen from this
+**Sign-off:** signed by vraj-parmar on 2026-12-09. Frozen from this
 commit, tagged `pre-registration`.

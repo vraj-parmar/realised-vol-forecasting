@@ -50,7 +50,7 @@ are file-clock times; the file time zone has not been established yet.
 |---|---|---|---|---|
 | F1 | A repeated hour: the 19:00–19:59 file-clock hour appears twice, the second copy identical to the first, with the timestamps stepping back once | Last Sunday of October, 2019–2025, both symbols (56–60 repeated minutes each year) | Development (2019), validation, holdout | Explained in stage 1.2: a write-out artefact, not a clock shift. The second copy is bar-for-bar identical and the timeline around it has no gap. The second copy is dropped (exact duplicates only); 19:00 file time is 20:00 New York, outside the cash session. |
 | F2 | The same repeated-hour pattern in tick data | 2023-10 tick file: 1,244 (`spxusd`) and 10,186 (`nsxusd`) exact duplicate ticks, one step back in time | Validation | As F1. |
-| F3 | Conflicting duplicates: the same minute appears twice with different prices, interleaved out of time order | `nsxusd`, 2026-06 to 2026-11 (12–248 extra conflicting rows a month; some minutes have three versions); `spxusd`, 2026-07 and 2026-10 (10 extra rows in all) | Holdout only | Flagged. To be examined later for faults only, without computing returns, before the holdout run. |
+| F3 | Conflicting duplicates: the same minute appears twice with different prices, interleaved out of time order | `nsxusd`, 2026-06 to 2026-11 (12–248 extra conflicting rows a month; some minutes have three versions); `spxusd`, 2026-07 and 2026-10 (10 extra rows in all) | Holdout only | Flagged, then examined for faults only before the holdout run. Every conflicting version is dropped and the minute counts as missing (D010). |
 | F4 | Sessions with unusual first bars: files for 2012 and 2013 open at 06:00 on 3 and 2 January | Both symbols | Development | To be checked against the trading calendar (stage 1.3). |
 | F5 | Quotes on a US market holiday: 2018 opens at 16:30 on Monday 1 January | Both symbols | Development | To be handled by the trading calendar (stage 1.3). |
 
@@ -260,8 +260,8 @@ loader and are unchanged.
 **Grids.** Previous-tick prices at 1, 5 and 10 minutes from 09:30 to the close
 (16:00, or 13:00 on early closes) for every trading day from 2010-11-15 to
 2026-11-13: 1,567,264 one-minute points per index. No grid price is missing.
-Bar labels are treated as the start of the minute (to be confirmed with tick
-data in stage 1.6).
+Bar labels are treated as the start of the minute (confirmed with tick data in
+stage 1.6).
 
 **Carried-forward points on usable days (5-minute grid):**
 

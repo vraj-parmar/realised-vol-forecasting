@@ -4,7 +4,7 @@ Reads the forecast table written by ``walkforward.py`` and, per horizon:
 
 - keeps the **common sample**: origins where all nine models forecast and the
   target exists;
-- mean QLIKE and MSE per model (owner's ``losses.py``);
+- mean QLIKE and MSE per model (``losses.py``);
 - Mincer–Zarnowitz regressions with a joint Newey–West Wald test of a = 0, b = 1;
 - Diebold–Mariano tests for every pair of models;
 - the 90% Model Confidence Set on QLIKE (``arch.bootstrap.MCS``);

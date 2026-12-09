@@ -1241,7 +1241,7 @@ const NOTES = [
   ["data-2-trading-days.md", "Data 2", "Trading days, holidays and early closes", ["Overnight plus cash session", "NYSE rules and Easter", "Checking a calendar against data"]],
   ["data-3-coverage.md", "Data 3", "Missing data and the usable-day rule", ["Skipping vs bridging gaps", "Outages vs unchanged prices", "Fixing the rule in advance"]],
   ["data-4-sampling-grids.md", "Data 4", "Sampling grids and previous-tick prices", ["When a bar's price is known", "Why interpolation is look-ahead", "Staleness bookkeeping"]],
-  ["data-5-ticks-bid-mid.md", "Data 5", "Bid against mid", ["How the bars were built", "When the bid adds noise", "What the check cannot see"]],
+  ["data-5-ticks-bid-mid.md", "Data 5", "Bid against mid, and the CFD as a proxy", ["How the bars were built", "When the bid adds noise", "Is a CFD bid a fair stand-in for the index?"]],
 ];
 RENDER.learning = () => {
   $("#notes").innerHTML = NOTES.map(([f, tag, t, pts]) => `<div class="card note-card"><span class="tag">${tag}</span><h3 style="margin:0">${t}</h3><ul>${pts.map(p => `<li>${p}</li>`).join("")}</ul><button class="open-note" data-note="${f}">Read the note →</button></div>`).join("");
