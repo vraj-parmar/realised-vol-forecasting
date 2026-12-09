@@ -192,13 +192,13 @@ analysis.
 - **Stage 1 gate:** the owner started stage 2 before answering the stage 1
   interview questions; they remain open, with the stage 0 ones.
 
-## D013 — Sampling interval and cash-session measure (2026-12-09, proposed; awaiting the owner's decision)
+## D013 — Sampling interval and cash-session measure (2026-12-09, decided by the owner; frozen)
 
 - **Evidence:** signature plot on development data (`reports/figures/signature_plot.png`;
   table in `docs/learning/02-realised-measures.md`, section 2.14). For the main
   index, subsampled RV at 5 minutes is +0.3% above the 10–30 minute plateau
   (1 minute: +2.9%); `spxusd` is +2.5% at 5 minutes and flattens near 10.
-- **Proposal:** Δ = 5 minutes, and **subsampled 5-minute RV** (average over the
+- **Decision:** Δ = 5 minutes, and **subsampled 5-minute RV** (average over the
   five one-minute offsets) as the cash-session measure for every model and
   target, for both indices. Bipower variation and semivariances on the
   5-minute grid starting at 09:30.
@@ -207,5 +207,14 @@ analysis.
   The same Δ for both indices keeps the robustness check a true re-run of the
   frozen pipeline; `spxusd`'s known +2.5% level excess is a constant shift that
   affects every model's target alike.
-- **Alternatives:** 5-minute RV on one grid; 10-minute subsampled RV (removes
-  the `spxusd` excess but costs precision on the main index).
+- **Rejected:** 5-minute RV on one grid (noisier); 10-minute subsampled RV
+  (removes the `spxusd` excess but costs precision on the main index).
+- Frozen from here. Any other interval or measure is a logged, counted variant.
+
+## Stage 2 status (2026-12-09)
+
+- Estimators written (`src/realised_vol/estimators.py`), signature plot drawn,
+  interval fixed (D013), measures table built (`src/realised_vol/measures.py`)
+  for development and validation.
+- Open for the stage 2 gate: the owner's answers to the interview questions for
+  stages 0, 1 and 2.

@@ -465,3 +465,21 @@ What it shows:
 - **Subsampling helps.** The one-grid line wobbles by up to ±1.5% between
   neighbouring intervals (for example 5 against 6 minutes); the subsampled line
   is smooth. Same bias, less noise, as section 2.7 predicted.
+
+### The choice (decision D013) and the measures table
+
+**Decided: Δ = 5 minutes, subsampled.** The cash-session measure everywhere is
+subsampled 5-minute RV; bipower variation, the jump split and the semivariances
+use the single 5-minute grid from 09:30. Frozen from here.
+
+The measures table (`src/realised_vol/measures.py`, development and validation
+only) has every measure for every day. Two facts from the development data that
+matter for the models (stage 3):
+
+- **Overnight moves are a large part of daily risk:** the squared overnight
+  return is 36% (`nsxusd`) and 39% (`spxusd`) of total variance. A target
+  without it would badly understate close-to-close risk.
+- **RV − BV is above zero on about 3 days in 4** (74% and 77%). Real jumps are
+  far rarer than that, so most of these "jumps" are chance differences between
+  two noisy estimates (section 2.4). This supports using a jump **test** in
+  model M8, to be decided in the pre-registration.
