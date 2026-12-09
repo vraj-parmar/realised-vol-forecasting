@@ -10,7 +10,7 @@ below as it happens.
 
 | ID | Date | Split | What was tried | Result | Decision (continue / adapt / abandon) |
 |---|---|---|---|---|---|
-| T1 | 2026-12-09 | validation | The pre-registered comparison: M1–M9, horizons 1, 5 and 22, `nsxusd` and `spxusd`, code at commit `fbcbdcc` (tag `pre-registration` for the rules) | see below | see below |
+| T1 | 2026-12-09 | validation | The pre-registered comparison: M1–M9, horizons 1, 5 and 22, `nsxusd` and `spxusd`, code at commit `fbcbdcc` (tag `pre-registration` for the rules) | HAR beats GARCH **not shown** at 1 day on `nsxusd`: M7 lowest mean QLIKE (0.257 vs GARCH 0.280, GJR 0.285) but not significant after Holm (p 0.088 and 0.40), and GJR stays in the 90% MCS. Details: `docs/validation-results.md` | continue (no adaptation; stage 5 as registered) |
 
 ## Development sanity checks (not trials)
 
