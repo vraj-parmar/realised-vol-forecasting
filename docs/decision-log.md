@@ -228,3 +228,11 @@ overnight return counted as continuous in M8 and assigned by sign in M9; M6 and
 M7 judged separately with a Holm adjustment; costs of half the spread plus 1
 basis point; close-to-close returns on all trading days for GARCH and EWMA.
 The document is frozen once the owner signs it off.
+
+## D015 — Pre-registration signed and frozen (2026-12-09)
+
+The owner signed `docs/pre-registration.md`. The commit is tagged
+`pre-registration`. From here, any change to the models, horizons, losses,
+success criteria or volatility-targeting rules is a numbered variant in
+`docs/experiment-log.md`, counted as an extra trial. No forecast had been
+produced or scored before this point.

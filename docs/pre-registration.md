@@ -1,7 +1,8 @@
 # Pre-registration
 
-**Status: DRAFT, all choices accepted (D014); awaiting the owner's final sign-off.** Once signed, everything below
-is frozen. Any change after that is a new, numbered and logged variant, counted
+**Status: SIGNED by the owner on 2026-12-09 and FROZEN** (Git tag
+`pre-registration`). Everything below is fixed. Any later change is a new,
+numbered and logged variant, counted
 as an extra trial (decision D003).
 
 Written on 2026-12-09, before any forecast was produced or scored. Data up to
@@ -199,4 +200,5 @@ Accepted by the owner on 2026-12-09 (decision D014), as written above:
 7. **GARCH and EWMA input:** close-to-close returns on all trading days,
    including unusable ones (their closes come from previous-tick prices).
 
-**Sign-off:** _pending_
+**Sign-off:** signed by the owner, vraj-parmar, on 2026-12-09. Frozen from this
+commit, tagged `pre-registration`.
