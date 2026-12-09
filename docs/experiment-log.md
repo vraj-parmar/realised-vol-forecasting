@@ -11,7 +11,7 @@ below as it happens.
 | ID | Date | Split | What was tried | Result | Decision (continue / adapt / abandon) |
 |---|---|---|---|---|---|
 | T1 | 2026-12-09 | validation | The pre-registered comparison: M1–M9, horizons 1, 5 and 22, `nsxusd` and `spxusd`, code at commit `fbcbdcc` (tag `pre-registration` for the rules) | HAR beats GARCH **not shown** at 1 day on `nsxusd`: M7 lowest mean QLIKE (0.257 vs GARCH 0.280, GJR 0.285) but not significant after Holm (p 0.088 and 0.40), and GJR stays in the 90% MCS. Details: `docs/validation-results.md` | continue (no adaptation; stage 5 as registered) |
-| T2 | 2026-12-09 | validation | The pre-registered volatility-targeting comparison (research only): forecasts M1, M3, M4 and M7 sizing the 16/64 trend rule, `nsxusd` and `spxusd`, code at commit `42e3773` | see `docs/validation-results.md` | pending |
+| T2 | 2026-12-09 | validation | The pre-registered volatility-targeting comparison (research only): forecasts M1, M3, M4 and M7 sizing the 16/64 trend rule, `nsxusd` and `spxusd`, code at commit `42e3773` | HAR does **not** improve targeting: GARCH has the smaller tracking gap (RMSE 2.05% vs 2.33% on `nsxusd`); gain interval includes zero on `nsxusd`, excludes it in GARCH's favour on `spxusd`. Details: `docs/validation-results.md` | continue to the holdout; no adaptation |
 
 ## Development sanity checks (not trials)
 

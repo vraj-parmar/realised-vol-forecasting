@@ -180,6 +180,9 @@ def main() -> None:
         table.to_csv(out / f"{symbol}_measures.csv")
         pd.Series(gain).to_csv(out / f"{symbol}_gain.csv")
         rolling.to_csv(out / f"{symbol}_rolling_vol.csv", index=False)
+        fig_dir = config.REPO_ROOT / "reports" / "figures"
+        fig_dir.mkdir(parents=True, exist_ok=True)
+        plot_rolling(rolling, symbol, fig_dir / f"voltarget_{symbol}.png")
         print(f"\n=== {symbol} (validation), research only")
         print(table.round(4).to_string())
         print(
@@ -187,6 +190,47 @@ def main() -> None:
             {k: (round(v, 7) if isinstance(v, float) else v) for k, v in gain.items()},
         )
     print(f"\nWritten to {out}")
+
+
+def plot_rolling(rolling: pd.DataFrame, symbol: str, path) -> None:
+    """Small multiples: each forecast's rolling 22-day volatility against 8–12%."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    blue, band, text, text2, grid = (
+        "#257de0",
+        "#e9e9e9",
+        "#1f1f1f",
+        "#6b6b6b",
+        "#e6e6e6",
+    )
+    dates = pd.to_datetime(rolling["date"])
+    fig, axes = plt.subplots(2, 2, figsize=(10, 5.6), sharex=True, sharey=True, dpi=150)
+    for ax, m in zip(axes.ravel(), COMPARED, strict=True):
+        ax.axhspan(100 * BAND[0], 100 * BAND[1], color=band, linewidth=0)
+        ax.axhline(100 * TARGET_VOL, color=text2, linewidth=0.8, linestyle="--")
+        ax.plot(dates, 100 * rolling[m], color=blue, linewidth=1.6)
+        ax.set_title(LABELS[m], fontsize=10, color=text, loc="left")
+        ax.grid(axis="y", color=grid, linewidth=0.8)
+        ax.tick_params(colors=text2, labelsize=8, length=0)
+        for side in ("top", "right", "left"):
+            ax.spines[side].set_visible(False)
+        ax.spines["bottom"].set_color(grid)
+    for ax in axes[:, 0]:
+        ax.set_ylabel("22-day realised vol (%)", fontsize=9, color=text2)
+    fig.suptitle(
+        f"Volatility targeting, {symbol.upper()}, validation 2020–2023 "
+        "(research only). Target 10%, grey band 8–12%",
+        fontsize=11,
+        color=text,
+        x=0.01,
+        ha="left",
+    )
+    fig.tight_layout()
+    fig.savefig(path, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
 
 
 if __name__ == "__main__":
