@@ -426,6 +426,71 @@ def drill_section() -> list[dict]:
     return out
 
 
+# --------------------------------------------------------------------------
+# Learning notes rendered to HTML for the in-page reader
+# --------------------------------------------------------------------------
+
+# Code first (left untouched), then display maths, then inline maths.
+_TOKENS = r"(```.*?```|`[^`\n]+`)|\$\$(.+?)\$\$|\$([^$\n]+?)\$"
+
+
+def _mathml(tex: str, display: bool) -> str:
+    from latex2mathml.converter import convert
+
+    tex = tex.replace("\\lt", "<").replace("\\gt", ">").strip()
+    return convert(tex, display="block" if display else "inline")
+
+
+def render_note(text: str) -> str:
+    """Render one learning note (GitHub-flavoured Markdown with maths) to HTML.
+
+    Maths becomes MathML, which browsers draw natively, so the page needs no
+    external script. Links to other notes are kept as bare file names (the page
+    opens those in the reader); other relative links point into ``docs/``.
+    """
+    import re
+
+    import markdown
+
+    maths: list[str] = []
+
+    def protect(m: re.Match) -> str:
+        if m.group(1):
+            return m.group(1)
+        display = m.group(2) is not None
+        maths.append(_mathml(m.group(2) if display else m.group(3), display))
+        kind = "D" if display else "I"
+        return f"MATHX{kind}{len(maths) - 1}X"
+
+    text = re.sub(_TOKENS, protect, text, flags=re.S)
+    text = text.replace("<details>", '<details markdown="1">')
+    html = markdown.markdown(
+        text,
+        extensions=["tables", "fenced_code", "md_in_html", "sane_lists", "toc"],
+    )
+    html = re.sub(
+        r"<p>\s*MATHXD(\d+)X\s*</p>",
+        lambda m: f'<div class="math">{maths[int(m.group(1))]}</div>',
+        html,
+    )
+    html = re.sub(r"MATHX[DI](\d+)X", lambda m: maths[int(m.group(1))], html)
+
+    notes = {name for name, _ in NOTE_FILES}
+
+    def link(m: re.Match) -> str:
+        href = m.group(1)
+        if href.startswith(("http", "#", "mailto:")) or href.split("#")[0] in notes:
+            return m.group(0)
+        return f'href="../docs/learning/{href}"'
+
+    return re.sub(r'href="([^"]+)"', link, html)
+
+
+def notes_section() -> dict:
+    folder = config.REPO_ROOT / "docs" / "learning"
+    return {name: render_note((folder / name).read_text()) for name, _ in NOTE_FILES}
+
+
 def build() -> dict:
     return _clean(
         {
@@ -436,6 +501,7 @@ def build() -> dict:
             "results": results_section(),
             "voltarget": voltarget_section(),
             "drill": drill_section(),
+            "notes": notes_section(),
         }
     )
 

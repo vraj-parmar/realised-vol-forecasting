@@ -49,3 +49,53 @@ def test_every_element_the_script_uses_exists():
     ids = set(re.findall(r'id="([^"$]+)"', TEMPLATE))
     used = set(re.findall(r'\$\("#([a-zA-Z0-9_-]+)"\)', script))
     assert used <= ids, f"missing ids: {used - ids}"
+
+
+def test_every_note_card_has_a_rendered_note():
+    from realised_vol import site
+
+    cards = re.findall(r'\["([a-z0-9-]+\.md)", "', TEMPLATE)
+    assert sorted(cards) == sorted(name for name, _ in site.NOTE_FILES)
+    assert "openNote(" in TEMPLATE
+
+
+def test_render_note_turns_maths_into_mathml():
+    from realised_vol.site import render_note
+
+    html = render_note(
+        "Variance $\\sigma^2$ and code `a$b$`.\n\n$$\nRV = \\sum r_i^2\n$$\n"
+    )
+    assert html.count("<math") == 2
+    assert '<div class="math"><math' in html
+    assert "<code>a$b$</code>" in html
+    assert "$" not in html.replace("<code>a$b$</code>", "")
+
+
+def test_render_note_keeps_answers_folded_and_rendered():
+    from realised_vol.site import render_note
+
+    html = render_note(
+        "**Q1.** Why?\n\n<details><summary>Answer</summary>\n\n"
+        "Because **logs** add, $a + b$.\n\n</details>\n"
+    )
+    assert "<details" in html and "<summary>Answer</summary>" in html
+    assert "<strong>logs</strong>" in html and "<math" in html
+
+
+def test_render_note_links():
+    from realised_vol.site import render_note
+
+    html = render_note("[a](03-garch.md) [b](../decision-log.md) [c](https://x.org)")
+    assert 'href="03-garch.md"' in html
+    assert 'href="../docs/learning/../decision-log.md"' in html
+    assert 'href="https://x.org"' in html
+
+
+def test_all_notes_render_without_leftover_maths():
+    from realised_vol import site
+
+    for name, html in site.notes_section().items():
+        text = re.sub(r"<math.*?</math>|<code>.*?</code>", "", html, flags=re.S)
+        assert "$" not in text, name
+        assert "merror" not in html, name
+        assert "MATHX" not in html, name

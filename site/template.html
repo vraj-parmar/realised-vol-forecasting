@@ -21,8 +21,10 @@
   --shade: rgba(0, 0, 0, .035);
   --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.04);
   --radius: 14px;
+  color-scheme: light;
 }
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --bg: #1a1a19; --bg-2: #1e1e1b; --panel: #222220; --panel-2: #262624;
   --line: #2f2f2c; --line-2: #3a3a36;
   --text: #eeeeec; --text-2: #b0afa9; --text-3: #85847e;
@@ -213,6 +215,57 @@ details.q div { color: var(--text-2); margin-top: 8px; font-size: 14px; }
 .note-card { display: flex; flex-direction: column; gap: 6px; }
 .note-card .tag { color: var(--text-3); font-size: 12px; }
 .note-card ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-2); font-size: 13.5px; }
+.note-card .open-note { margin-top: auto; align-self: flex-start; padding-top: 4px; background: none; border: 0;
+  color: var(--accent); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; padding-left: 0; }
+.note-card .open-note:hover { text-decoration: underline; }
+
+/* ---------- note reader (overlay) ---------- */
+body.reading { overflow: hidden; }
+.reader { position: fixed; inset: 0; z-index: 50; display: none; align-items: flex-start; justify-content: center;
+  padding: 40px 24px; background: rgba(10, 10, 9, .55); backdrop-filter: blur(4px); }
+.reader.open { display: flex; animation: rfade .15s ease-out; }
+@keyframes rfade { from { opacity: 0; } to { opacity: 1; } }
+.reader-box { width: min(880px, 100%); max-height: calc(100vh - 80px); display: flex; flex-direction: column;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: 0 24px 70px rgba(0,0,0,.35); overflow: hidden; }
+.reader-head { display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 22px;
+  border-bottom: 1px solid var(--line); background: var(--panel-2); }
+.reader-head .t { flex: 1; min-width: 0; }
+.reader-head .t .eyebrow { display: block; }
+.reader-head .t b { display: block; font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reader-progress { height: 2px; background: var(--accent); width: 0; transition: width .1s linear; }
+.reader-body { overflow-y: auto; padding: 8px 40px 48px; scroll-behavior: smooth; overscroll-behavior: contain; }
+.reader-foot { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--panel-2); }
+.reader-foot button:disabled { opacity: .35; cursor: default; }
+.md { font-size: 15.5px; line-height: 1.7; }
+.md p, .md li { max-width: none; }
+.md h1 { font-size: 28px; margin: 28px 0 12px; }
+.md h2 { font-size: 21px; margin: 36px 0 10px; padding-top: 18px; border-top: 1px solid var(--line); }
+.md h3 { font-size: 17px; margin: 26px 0 8px; }
+.md h4 { font-size: 15.5px; margin: 20px 0 6px; }
+.md ul, .md ol { padding-left: 22px; }
+.md li + li { margin-top: 3px; }
+.md blockquote { margin: 16px 0; padding: 10px 16px; border-left: 3px solid var(--accent);
+  background: var(--accent-soft); border-radius: 0 10px 10px 0; color: var(--text-2); }
+.md blockquote p { margin: 4px 0; }
+.md hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+.md table { margin: 14px 0; font-size: 14px; display: block; overflow-x: auto; }
+.md th { background: var(--panel-2); }
+.md pre { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; overflow-x: auto; }
+.md pre code { background: none; border: 0; padding: 0; }
+.md .math { overflow-x: auto; overflow-y: hidden; margin: 14px 0; padding: 4px 0; }
+.md math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", math; font-size: 1.08em; }
+.md math[display="block"] { font-size: 1.15em; }
+.md details { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; background: var(--panel-2); margin: 8px 0 18px; }
+.md details summary { cursor: pointer; font-weight: 500; color: var(--accent); list-style: none; }
+.md details summary::before { content: "+"; font-weight: 600; margin-right: 8px; }
+.md details[open] summary::before { content: "−"; }
+.md details > p:first-of-type { margin-top: 8px; }
+@media (max-width: 700px) {
+  .reader { padding: 0; }
+  .reader-box { max-height: 100vh; height: 100vh; border-radius: 0; }
+  .reader-body { padding: 4px 18px 40px; }
+}
 
 @media (max-width: 980px) {
   .app { grid-template-columns: 1fr; }
@@ -718,6 +771,22 @@ details.q div { color: var(--text-2); margin-top: 8px; font-size: 14px; }
 </div>
 <div class="tip" id="tip"></div>
 
+<div class="reader" id="reader" role="dialog" aria-modal="true" aria-labelledby="reader-title" hidden>
+  <div class="reader-box">
+    <div class="reader-head">
+      <div class="t"><span class="eyebrow" id="reader-tag"></span><b id="reader-title"></b></div>
+      <button class="pill" id="reader-answers">Open all answers</button>
+      <button class="icon-btn" id="reader-close" aria-label="Close note" title="Close (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="reader-progress" id="reader-progress"></div>
+    <div class="reader-body"><article class="md" id="reader-body"></article></div>
+    <div class="reader-foot">
+      <button class="pill" id="reader-prev">← Previous</button>
+      <button class="pill" id="reader-next">Next →</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const D = /*__DATA__*/null;
 
@@ -938,14 +1007,18 @@ function buildNav() {
 }
 const rendered = new Set();
 function route() {
-  const id = (location.hash || "#overview").slice(1);
+  const [id, sub] = (location.hash || "#overview").slice(1).split("/");
   const view = $("#" + id) || $("#overview");
   $$("section.view").forEach(s => s.classList.toggle("active", s === view));
   $$("#nav a").forEach(a => a.classList.toggle("active", a.dataset.id === view.id));
   $("#crumb").textContent = view.dataset.title;
   $("#side").classList.remove("open");
-  scrollTo({top: 0});
+  if (!document.body.classList.contains("reading")) scrollTo({top: 0});
   RENDER[view.id] && RENDER[view.id]();
+  // "#learning/<note>.md" opens that note in the reader; any other route closes it.
+  const note = view.id === "learning" && sub ? decodeURIComponent(sub) : null;
+  if (note && readerAt !== NOTES.findIndex(n => n[0] === note)) openNote(note);
+  else if (!note && readerAt !== null) closeNote();
 }
 function pills(group, onChange) {
   // Every pill in a group carries its value in data-v; a missing value is a bug.
@@ -1171,7 +1244,8 @@ const NOTES = [
   ["data-5-ticks-bid-mid.md", "Data 5", "Bid against mid", ["How the bars were built", "When the bid adds noise", "What the check cannot see"]],
 ];
 RENDER.learning = () => {
-  $("#notes").innerHTML = NOTES.map(([f, tag, t, pts]) => `<div class="card note-card"><span class="tag">${tag}</span><h3 style="margin:0">${t}</h3><ul>${pts.map(p => `<li>${p}</li>`).join("")}</ul><a class="small" href="../docs/learning/${f}">Open the note →</a></div>`).join("");
+  $("#notes").innerHTML = NOTES.map(([f, tag, t, pts]) => `<div class="card note-card"><span class="tag">${tag}</span><h3 style="margin:0">${t}</h3><ul>${pts.map(p => `<li>${p}</li>`).join("")}</ul><button class="open-note" data-note="${f}">Read the note →</button></div>`).join("");
+  $$("#notes .open-note").forEach(b => b.addEventListener("click", () => openNote(b.dataset.note)));
   if (!rendered.has("learning")) {
     rendered.add("learning");
     const notes = ["All", ...new Set(D.drill.map(q => q.note))];
@@ -1193,6 +1267,84 @@ function drawDrill() {
   $("#questions").innerHTML = qs.map(q => `<details class="q"><summary>${q.q} <span class="muted small">· ${q.note}</span></summary><div>${q.a}</div></details>`).join("");
 }
 RENDER.reproduce = () => {};
+
+/* ---------- note reader ---------- */
+let readerAt = null, readerReturn = null;
+function openNote(f) {
+  const i = NOTES.findIndex(n => n[0] === f);
+  if (i < 0 || !D.notes[f]) return;
+  const box = $("#reader"), body = $("#reader-body");
+  if (!box.classList.contains("open")) readerReturn = document.activeElement;
+  readerAt = i;
+  $("#reader-tag").textContent = NOTES[i][1];
+  $("#reader-title").textContent = NOTES[i][2];
+  body.innerHTML = D.notes[f];
+  const n = body.querySelectorAll("details").length;
+  $("#reader-answers").hidden = !n;
+  $("#reader-answers").textContent = "Open all answers";
+  $("#reader-prev").disabled = i === 0;
+  $("#reader-next").disabled = i === NOTES.length - 1;
+  $("#reader-prev").textContent = i ? `← ${NOTES[i - 1][1]}` : "← Previous";
+  $("#reader-next").textContent = i < NOTES.length - 1 ? `${NOTES[i + 1][1]} →` : "Next →";
+  box.hidden = false; box.classList.add("open"); document.body.classList.add("reading");
+  const scroller = body.parentElement; scroller.style.scrollBehavior = "auto"; scroller.scrollTop = 0; scroller.style.scrollBehavior = "";
+  readerProgress();
+  if (location.hash !== "#learning/" + f) history.replaceState(null, "", "#learning/" + f);
+  $("#reader-close").focus();
+}
+function closeNote() {
+  const box = $("#reader");
+  if (!box.classList.contains("open")) return;
+  box.classList.remove("open"); box.hidden = true; document.body.classList.remove("reading");
+  readerAt = null;
+  if (location.hash.startsWith("#learning/")) history.replaceState(null, "", "#learning");
+  if (readerReturn) readerReturn.focus();
+}
+function readerProgress() {
+  const s = $("#reader-body").parentElement, max = s.scrollHeight - s.clientHeight;
+  $("#reader-progress").style.width = (max > 0 ? 100 * s.scrollTop / max : 100) + "%";
+}
+(function wireReader() {
+  const box = $("#reader"), scroller = $("#reader-body").parentElement;
+  $("#reader-close").addEventListener("click", closeNote);
+  box.addEventListener("click", e => { if (e.target === box) closeNote(); });
+  $("#reader-prev").addEventListener("click", () => readerAt > 0 && openNote(NOTES[readerAt - 1][0]));
+  $("#reader-next").addEventListener("click", () => readerAt < NOTES.length - 1 && openNote(NOTES[readerAt + 1][0]));
+  $("#reader-answers").addEventListener("click", () => {
+    const open = $("#reader-answers").textContent.startsWith("Open");
+    $$("#reader-body details").forEach(d => d.open = open);
+    $("#reader-answers").textContent = open ? "Close all answers" : "Open all answers";
+  });
+  scroller.addEventListener("scroll", readerProgress, {passive: true});
+  // Links inside a note: other notes open in the reader, headings scroll in place.
+  $("#reader-body").addEventListener("click", e => {
+    const a = e.target.closest("a[href]"); if (!a) return;
+    const href = a.getAttribute("href");
+    if (href.startsWith("#")) {
+      e.preventDefault();
+      const t = $("#reader-body").querySelector(`[id="${CSS.escape(decodeURIComponent(href.slice(1)))}"]`);
+      if (t) scroller.scrollTop = t.offsetTop - 12;
+      return;
+    }
+    const f = href.split("#")[0];
+    if (NOTES.some(n => n[0] === f)) { e.preventDefault(); openNote(f); }
+    else if (!href.startsWith("http")) { a.target = "_blank"; }
+    else { a.target = "_blank"; a.rel = "noopener"; }
+  });
+  document.addEventListener("keydown", e => {
+    if (!box.classList.contains("open")) return;
+    if (e.key === "Escape") { e.preventDefault(); closeNote(); }
+    else if (e.key === "ArrowRight" && e.altKey) $("#reader-next").click();
+    else if (e.key === "ArrowLeft" && e.altKey) $("#reader-prev").click();
+    else if (e.key === "Tab") {
+      const f = [...box.querySelectorAll("button:not([disabled]):not([hidden]), a[href], summary")].filter(x => x.offsetParent);
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+})();
 
 function ncdf(x) { const t = 1 / (1 + 0.2316419 * Math.abs(x)), d = 0.3989423 * Math.exp(-x * x / 2);
   const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - p : p; }
