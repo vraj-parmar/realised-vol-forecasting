@@ -1,6 +1,6 @@
 # Pre-registration
 
-**Status: DRAFT, awaiting the owner's sign-off.** Once signed, everything below
+**Status: DRAFT, all choices accepted (D014); awaiting the owner's final sign-off.** Once signed, everything below
 is frozen. Any change after that is a new, numbered and logged variant, counted
 as an extra trial (decision D003).
 
@@ -180,9 +180,9 @@ After the owner confirms that everything above is final and the code is frozen
 targets from 2024-01-01 to 2026-11-13. The results are reported whatever they
 are.
 
-## 10. Decisions for the owner before signing
+## 10. Choices made by the owner
 
-These choices are written above as proposals:
+Accepted by the owner on 2026-12-09 (decision D014), as written above:
 
 1. **GARCH likelihood:** normal quasi-likelihood (not Student-t).
 2. **Missing days:** the input rules in section 3 (most recent valid value; at

@@ -218,3 +218,13 @@ analysis.
   for development and validation.
 - Open for the stage 2 gate: the owner's answers to the interview questions for
   stages 0, 1 and 2.
+
+## D014 — Pre-registration choices (2026-12-09, accepted by the owner)
+
+The owner accepted all seven proposals in `docs/pre-registration.md`, section 10:
+normal quasi-likelihood for GARCH; the missing-day input rules and a common
+evaluation sample; $J = \max(\text{RV5} - \text{BV}, 0)$ without a test; the
+overnight return counted as continuous in M8 and assigned by sign in M9; M6 and
+M7 judged separately with a Holm adjustment; costs of half the spread plus 1
+basis point; close-to-close returns on all trading days for GARCH and EWMA.
+The document is frozen once the owner signs it off.
