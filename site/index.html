@@ -309,12 +309,12 @@ details.q div { color: var(--text-2); margin-top: 8px; font-size: 14px; }
   <h1>Building trustworthy daily data</h1>
   <p class="lede">The data are 1-minute bid bars for index CFDs from HistData, nearly 24 hours a day. Every measure later depends on putting each bar at the right New York time, in the right trading day, and knowing which days are complete enough to use.</p>
   <div class="pills" data-group="data">
-    <button class="pill on" data-sub="d-clock">Clock</button>
-    <button class="pill" data-sub="d-cal">Calendar</button>
-    <button class="pill" data-sub="d-cov">Coverage</button>
-    <button class="pill" data-sub="d-grid">Grids</button>
-    <button class="pill" data-sub="d-tick">Tick check</button>
-    <button class="pill" data-sub="d-faults">Faults</button>
+    <button class="pill on" data-v="d-clock">Clock</button>
+    <button class="pill" data-v="d-cal">Calendar</button>
+    <button class="pill" data-v="d-cov">Coverage</button>
+    <button class="pill" data-v="d-grid">Grids</button>
+    <button class="pill" data-v="d-tick">Tick check</button>
+    <button class="pill" data-v="d-faults">Faults</button>
   </div>
 
   <div class="subview on" id="d-clock">
@@ -948,6 +948,8 @@ function route() {
   RENDER[view.id] && RENDER[view.id]();
 }
 function pills(group, onChange) {
+  // Every pill in a group carries its value in data-v; a missing value is a bug.
+  $$(`[data-group="${group}"] .pill`).forEach(b => b.dataset.v == null && console.error(`pill without data-v in group "${group}"`, b));
   $$(`[data-group="${group}"] .pill`).forEach(b => b.addEventListener("click", () => {
     $$(`[data-group="${group}"] .pill`).forEach(x => x.classList.toggle("on", x === b));
     onChange(b.dataset.v, b);
