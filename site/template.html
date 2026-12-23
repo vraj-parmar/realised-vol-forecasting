@@ -205,6 +205,8 @@ details.q summary { cursor: pointer; font-weight: 500; list-style: none; }
 details.q summary::before { content: "+"; color: var(--accent); font-weight: 600; margin-right: 8px; }
 details.q[open] summary::before { content: "−"; }
 details.q div { color: var(--text-2); margin-top: 8px; font-size: 14px; }
+details.q div p { margin: 6px 0; max-width: none; }
+details.q div p:last-child { margin-bottom: 0; }
 
 .check { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px dashed var(--line); }
 .check:last-child { border-bottom: 0; }
@@ -249,6 +251,7 @@ body.reading { overflow: hidden; }
   background: var(--accent-soft); border-radius: 0 10px 10px 0; color: var(--text-2); }
 .md blockquote p { margin: 4px 0; }
 .md hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+.md hr + h2 { border-top: 0; padding-top: 0; }
 .md table { margin: 14px 0; font-size: 14px; display: block; overflow-x: auto; }
 .md th { background: var(--panel-2); }
 .md pre { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; overflow-x: auto; }
@@ -787,6 +790,7 @@ body.reading { overflow: hidden; }
   </div>
 </div>
 
+<script src="notes.js"></script>
 <script>
 const D = /*__DATA__*/null;
 
@@ -1243,13 +1247,48 @@ const NOTES = [
   ["data-4-sampling-grids.md", "Data 4", "Sampling grids and previous-tick prices", ["When a bar's price is known", "Why interpolation is look-ahead", "Staleness bookkeeping"]],
   ["data-5-ticks-bid-mid.md", "Data 5", "Bid against mid, and the CFD as a proxy", ["How the bars were built", "When the bid adds noise", "Is a CFD bid a fair stand-in for the index?"]],
 ];
+/* The notes are not copied into this page: they are read from docs/learning/
+   when the page is served, and rendered by notes.js. */
+const NOTE_HTML = {}, NOTE_QS = {};
+let notesState = "idle", notesPromise = null, DRILL = [];
+const noteLink = href => /^(https?:|#|mailto:)/.test(href) || NOTES.some(n => n[0] === href.split("#")[0]) ? href : "../docs/learning/" + href;
+function loadNotes() {
+  if (notesState !== "idle") return notesPromise;
+  notesState = "loading";
+  notesPromise = Promise.all(NOTES.map(([f]) => fetch("../docs/learning/" + f)
+    .then(r => { if (!r.ok) throw new Error(f); return r.text(); })
+    .then(md => { NOTE_HTML[f] = Notes.render(md, {link: noteLink}); NOTE_QS[f] = Notes.questions(md, {link: noteLink}); })))
+    .then(() => {
+      notesState = "ok";
+      DRILL = NOTES.flatMap(([f, tag]) => NOTE_QS[f].map(q => ({note: tag.replace(/^\d+ · /, ""), q: q.q, a: q.a})));
+    }, () => { notesState = "failed"; });
+  return notesPromise;
+}
+function noteCards() {
+  const failed = notesState === "failed";
+  $("#notes").innerHTML = NOTES.map(([f, tag, t, pts]) => `<div class="card note-card"><span class="tag">${tag}</span><h3 style="margin:0">${t}</h3><ul>${pts.map(p => `<li>${p}</li>`).join("")}</ul>${failed
+    ? `<a class="open-note" href="../docs/learning/${f}">Open the note file →</a>`
+    : `<button class="open-note" data-note="${f}">Read the note →</button>`}</div>`).join("");
+  $$("#notes button.open-note").forEach(b => b.addEventListener("click", () => openNote(b.dataset.note)));
+}
 RENDER.learning = () => {
-  $("#notes").innerHTML = NOTES.map(([f, tag, t, pts]) => `<div class="card note-card"><span class="tag">${tag}</span><h3 style="margin:0">${t}</h3><ul>${pts.map(p => `<li>${p}</li>`).join("")}</ul><button class="open-note" data-note="${f}">Read the note →</button></div>`).join("");
-  $$("#notes .open-note").forEach(b => b.addEventListener("click", () => openNote(b.dataset.note)));
+  noteCards();
+  if (notesState === "idle" || notesState === "loading") {
+    $("#questions").innerHTML = `<p class="muted">Loading the questions from the notes…</p>`;
+    loadNotes().then(() => { if (location.hash.startsWith("#learning")) RENDER.learning(); });
+    return;
+  }
+  if (notesState === "failed") {
+    $("#q-count").textContent = "read from the notes when the site is served";
+    $("#q-filter").innerHTML = ""; $("#q-toggle").hidden = true;
+    $("#questions").innerHTML = `<div class="card small">The notes and the interview drill are read from <code>docs/learning/</code>, which a browser only allows when the site is served. In the repository folder run <code>python3 -m http.server</code>, then open <code>http://localhost:8000/site/</code>. The links above open each note file directly.</div>`;
+    return;
+  }
   if (!rendered.has("learning")) {
     rendered.add("learning");
-    const notes = ["All", ...new Set(D.drill.map(q => q.note))];
-    $("#q-filter").innerHTML = notes.map((n, i) => `<button class="pill ${i ? "" : "on"}" data-v="${n}">${n}<span class="n">${n === "All" ? D.drill.length : D.drill.filter(q => q.note === n).length}</span></button>`).join("");
+    $("#q-toggle").hidden = false;
+    const notes = ["All", ...new Set(DRILL.map(q => q.note))];
+    $("#q-filter").innerHTML = notes.map((n, i) => `<button class="pill ${i ? "" : "on"}" data-v="${n}">${n}<span class="n">${n === "All" ? DRILL.length : DRILL.filter(q => q.note === n).length}</span></button>`).join("");
     $$("#q-filter .pill").forEach(b => b.addEventListener("click", () => { $$("#q-filter .pill").forEach(x => x.classList.toggle("on", x === b)); drawDrill(); }));
     $("#q-toggle").addEventListener("click", () => {
       const open = $("#q-toggle").textContent.startsWith("Open");
@@ -1261,8 +1300,8 @@ RENDER.learning = () => {
 };
 function drawDrill() {
   const pick = $("#q-filter .pill.on").dataset.v;
-  const qs = D.drill.filter(q => pick === "All" || q.note === pick);
-  $("#q-count").textContent = `${D.drill.length} questions in all`;
+  const qs = DRILL.filter(q => pick === "All" || q.note === pick);
+  $("#q-count").textContent = `${DRILL.length} questions in all`;
   $("#q-toggle").textContent = "Open all answers";
   $("#questions").innerHTML = qs.map(q => `<details class="q"><summary>${q.q} <span class="muted small">· ${q.note}</span></summary><div>${q.a}</div></details>`).join("");
 }
@@ -1272,13 +1311,17 @@ RENDER.reproduce = () => {};
 let readerAt = null, readerReturn = null;
 function openNote(f) {
   const i = NOTES.findIndex(n => n[0] === f);
-  if (i < 0 || !D.notes[f]) return;
+  if (i < 0) return;
+  if (!NOTE_HTML[f]) {
+    loadNotes().then(() => { if (NOTE_HTML[f]) openNote(f); else location.href = "../docs/learning/" + f; });
+    return;
+  }
   const box = $("#reader"), body = $("#reader-body");
   if (!box.classList.contains("open")) readerReturn = document.activeElement;
   readerAt = i;
   $("#reader-tag").textContent = NOTES[i][1];
   $("#reader-title").textContent = NOTES[i][2];
-  body.innerHTML = D.notes[f];
+  body.innerHTML = NOTE_HTML[f];
   const n = body.querySelectorAll("details").length;
   $("#reader-answers").hidden = !n;
   $("#reader-answers").textContent = "Open all answers";

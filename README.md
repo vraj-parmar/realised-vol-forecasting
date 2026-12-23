@@ -61,18 +61,26 @@ and the alternatives rejected: `docs/decision-log.md`. Every trial:
 
 ## Project website
 
-`site/index.html` is a self-contained page that walks through the whole
-project: the data pipeline, realised measures, models, the evaluation design,
-results with interactive charts, volatility targeting, implied volatility and
-the wider field, every decision with the alternatives rejected, the learning
-notes and a 59-question interview drill. Open it in a browser (no server
-needed). Rebuild it from the results with:
+`site/index.html` walks through the whole project: the data pipeline,
+realised measures, models, the evaluation design, results with interactive
+charts, volatility targeting, implied volatility and the wider field, every
+decision with the alternatives rejected, the learning notes and a 59-question
+interview drill. Serve the repository folder and open the site:
+
+```bash
+python3 -m http.server
+```
+
+then go to `http://localhost:8000/site/`. The notes and the drill are read
+from `docs/learning/` (rendered by `site/notes.js`), so they need the site to
+be served; everything else also works when `site/index.html` is opened
+directly. Rebuild the page from the results with:
 
 ```bash
 uv run python -m realised_vol.site
 ```
 
-It embeds only aggregated results, no raw data.
+It embeds only aggregated results, no raw data, and no copy of the notes.
 
 ## Setup
 

@@ -2,8 +2,12 @@
 
 Run with ``uv run python -m realised_vol.site``. Collects every number and
 chart series from the processed results into one JSON object and injects it
-into ``site/template.html``. The page is self-contained (no external scripts)
-and opens directly in a browser.
+into ``site/template.html``. The page needs no external scripts and opens
+directly in a browser.
+
+The learning notes are not copied in: ``site/notes.js`` reads them from
+``docs/learning/`` when the site is served, for the note reader and the
+interview drill.
 
 Only aggregated results are embedded: summary statistics, monthly averages and
 rolling volatilities. No raw prices or intraday data from HistData are
@@ -329,168 +333,6 @@ def voltarget_section() -> dict:
     return out
 
 
-# --------------------------------------------------------------------------
-# Interview drill: every question and answer from the learning notes
-# --------------------------------------------------------------------------
-
-# Plain replacements, applied in order (longer commands first).
-_TEX = [
-    ("\\tfrac{1}{2}", "½"),
-    ("\\frac{1}{2}", "½"),
-    ("\\left(", "("),
-    ("\\right)", ")"),
-    ("\\hat\\sigma", "σ̂"),
-    ("\\sigma", "σ"),
-    ("\\omega", "ω"),
-    ("\\theta", "θ"),
-    ("\\kappa", "κ"),
-    ("\\rho", "ρ"),
-    ("\\xi", "ξ"),
-    ("\\Gamma", "Γ"),
-    ("\\alpha", "α"),
-    ("\\beta", "β"),
-    ("\\gamma", "γ"),
-    ("\\varepsilon", "ε"),
-    ("\\lambda", "λ"),
-    ("\\mu", "μ"),
-    ("\\pi", "π"),
-    ("\\approx", "≈"),
-    ("\\times", "×"),
-    ("\\lt", "&lt;"),
-    ("\\gt", "&gt;"),
-    ("\\sqrt", "√"),
-    ("\\ln", "ln"),
-    ("\\exp", "exp"),
-    ("\\cdot", "·"),
-    ("\\mathbb{E}", "E"),
-]
-
-
-def _plain(text: str) -> str:
-    """Turn the notes' simple LaTeX into readable HTML text for the site."""
-    import re
-
-    def conv(m: re.Match) -> str:
-        x = m.group(1)
-        x = re.sub(r"\\text\{([^}]*)\}", r"\1", x)
-        for old, new in _TEX:
-            x = x.replace(old, new)
-        x = x.replace("^2", "²").replace("^{2}", "²")
-        x = re.sub(r"\^\{([^}]*)\}", r"^\1", x)
-        x = re.sub(r"_\{([^}]*)\}", r"<sub>\1</sub>", x)
-        x = re.sub(r"_([A-Za-z0-9])", r"<sub>\1</sub>", x)
-        x = x.replace("{", "").replace("}", "").replace("\\", "")
-        return x
-
-    text = re.sub(r"\$([^$]+)\$", conv, text)
-    return re.sub(r"\*\*(.+?)\*\*", r"\1", text)
-
-
-NOTE_FILES = [
-    ("01-basics.md", "Basics"),
-    ("02-realised-measures.md", "Realised measures"),
-    ("03-garch.md", "GARCH"),
-    ("04-har.md", "HAR"),
-    ("05-forecast-evaluation.md", "Evaluation"),
-    ("06-using-forecasts.md", "Using forecasts"),
-    ("07-wider-field.md", "Wider field"),
-    ("08-reading-list.md", "Reading list"),
-    ("data-1-time-zones.md", "Time zones"),
-    ("data-2-trading-days.md", "Trading days"),
-    ("data-3-coverage.md", "Coverage"),
-    ("data-4-sampling-grids.md", "Grids"),
-    ("data-5-ticks-bid-mid.md", "Ticks"),
-]
-
-
-def drill_section() -> list[dict]:
-    import re
-
-    out = []
-    folder = config.REPO_ROOT / "docs" / "learning"
-    for name, label in NOTE_FILES:
-        text = (folder / name).read_text()
-        pattern = (
-            r"\*\*Q\d+\.\*\*\s*(.+?)\n\n<details><summary>Answer</summary>\n\n"
-            r"(.+?)\n\n</details>"
-        )
-        for q, a in re.findall(pattern, text, flags=re.S):
-            out.append(
-                {
-                    "note": label,
-                    "file": name,
-                    "q": _plain(" ".join(q.split())),
-                    "a": _plain(" ".join(a.split())),
-                }
-            )
-    return out
-
-
-# --------------------------------------------------------------------------
-# Learning notes rendered to HTML for the in-page reader
-# --------------------------------------------------------------------------
-
-# Code first (left untouched), then display maths, then inline maths.
-_TOKENS = r"(```.*?```|`[^`\n]+`)|\$\$(.+?)\$\$|\$([^$\n]+?)\$"
-
-
-def _mathml(tex: str, display: bool) -> str:
-    from latex2mathml.converter import convert
-
-    tex = tex.replace("\\lt", "<").replace("\\gt", ">").strip()
-    return convert(tex, display="block" if display else "inline")
-
-
-def render_note(text: str) -> str:
-    """Render one learning note (GitHub-flavoured Markdown with maths) to HTML.
-
-    Maths becomes MathML, which browsers draw natively, so the page needs no
-    external script. Links to other notes are kept as bare file names (the page
-    opens those in the reader); other relative links point into ``docs/``.
-    """
-    import re
-
-    import markdown
-
-    maths: list[str] = []
-
-    def protect(m: re.Match) -> str:
-        if m.group(1):
-            return m.group(1)
-        display = m.group(2) is not None
-        maths.append(_mathml(m.group(2) if display else m.group(3), display))
-        kind = "D" if display else "I"
-        return f"MATHX{kind}{len(maths) - 1}X"
-
-    text = re.sub(_TOKENS, protect, text, flags=re.S)
-    text = text.replace("<details>", '<details markdown="1">')
-    html = markdown.markdown(
-        text,
-        extensions=["tables", "fenced_code", "md_in_html", "sane_lists", "toc"],
-    )
-    html = re.sub(
-        r"<p>\s*MATHXD(\d+)X\s*</p>",
-        lambda m: f'<div class="math">{maths[int(m.group(1))]}</div>',
-        html,
-    )
-    html = re.sub(r"MATHX[DI](\d+)X", lambda m: maths[int(m.group(1))], html)
-
-    notes = {name for name, _ in NOTE_FILES}
-
-    def link(m: re.Match) -> str:
-        href = m.group(1)
-        if href.startswith(("http", "#", "mailto:")) or href.split("#")[0] in notes:
-            return m.group(0)
-        return f'href="../docs/learning/{href}"'
-
-    return re.sub(r'href="([^"]+)"', link, html)
-
-
-def notes_section() -> dict:
-    folder = config.REPO_ROOT / "docs" / "learning"
-    return {name: render_note((folder / name).read_text()) for name, _ in NOTE_FILES}
-
-
 def build() -> dict:
     return _clean(
         {
@@ -500,8 +342,6 @@ def build() -> dict:
             "models": models_section(),
             "results": results_section(),
             "voltarget": voltarget_section(),
-            "drill": drill_section(),
-            "notes": notes_section(),
         }
     )
 
